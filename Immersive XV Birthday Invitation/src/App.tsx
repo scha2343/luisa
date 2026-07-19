@@ -210,8 +210,27 @@ function WaxSeal({
       viewBox="0 0 120 130"
       width={size}
       height={size * 130 / 120}
-      onClick={onClick}
-      style={{ cursor: onClick ? 'pointer' : 'default', filter: 'drop-shadow(0 6px 14px rgba(0,0,0,0.7))' }}
+      onPointerDown={
+        onClick
+          ? (e) => {
+              e.preventDefault()
+              onClick()
+            }
+          : undefined
+      }
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={
+        onClick
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                onClick()
+              }
+            }
+          : undefined
+      }
+      style={{ cursor: onClick ? 'pointer' : 'default', filter: 'drop-shadow(0 6px 14px rgba(0,0,0,0.7))', touchAction: 'manipulation' }}
     >
       <defs>
         <radialGradient id={`sg-${initials}`} cx="38%" cy="32%" r="68%">
@@ -279,11 +298,19 @@ function WaxSeal({
 // ─── Scene 1 ───────────────────────────────────────────────────────────────
 type Phase = 'idle' | 'breaking' | 'opening' | 'expanding' | 'done'
 
-function Scene1({ onComplete }: { onComplete: () => void }) {
+function Scene1({
+  onComplete,
+  onStartMusic,
+}: {
+  onComplete: () => void
+  onStartMusic: () => void
+}) {
   const [phase, setPhase] = useState<Phase>('idle')
 
   const handleSeal = () => {
     if (phase !== 'idle') return
+    // Must run in the same user gesture so mobile browsers allow audio.
+    onStartMusic()
     setPhase('breaking')
     setTimeout(() => setPhase('opening'),   700)
     setTimeout(() => setPhase('expanding'), 1700)
@@ -2829,10 +2856,12 @@ function AmbientMusic({
   audioRef,
   muted,
   onToggleMute,
+  unlocked,
 }: {
   audioRef: RefObject<HTMLAudioElement | null>
   muted: boolean
   onToggleMute: () => void
+  unlocked: boolean
 }) {
   return (
     <>
@@ -2842,47 +2871,48 @@ function AmbientMusic({
         loop
         preload="auto"
         playsInline
-        autoPlay
       />
-      <button
-        type="button"
-        aria-label={muted ? 'Activar música' : 'Silenciar música'}
-        onClick={onToggleMute}
-        style={{
-          position: 'fixed',
-          bottom: 18,
-          right: 18,
-          zIndex: 150,
-          width: 44,
-          height: 44,
-          borderRadius: '50%',
-          border: `1px solid ${GOLD}`,
-          background: 'rgba(10, 8, 6, 0.82)',
-          color: GOLD,
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          boxShadow: '0 4px 18px rgba(0,0,0,0.45)',
-          backdropFilter: 'blur(4px)',
-        }}
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
-          {muted ? (
-            <>
-              <path d="M11 5L6 9H3v6h3l5 4V5z" />
-              <line x1="23" y1="9" x2="17" y2="15" />
-              <line x1="17" y1="9" x2="23" y2="15" />
-            </>
-          ) : (
-            <>
-              <path d="M11 5L6 9H3v6h3l5 4V5z" />
-              <path d="M15.5 8.5a5 5 0 010 7" />
-              <path d="M18.5 5.5a9 9 0 010 13" />
-            </>
-          )}
-        </svg>
-      </button>
+      {unlocked && (
+        <button
+          type="button"
+          aria-label={muted ? 'Activar música' : 'Silenciar música'}
+          onClick={onToggleMute}
+          style={{
+            position: 'fixed',
+            bottom: 18,
+            right: 18,
+            zIndex: 150,
+            width: 44,
+            height: 44,
+            borderRadius: '50%',
+            border: `1px solid ${GOLD}`,
+            background: 'rgba(10, 8, 6, 0.82)',
+            color: GOLD,
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxShadow: '0 4px 18px rgba(0,0,0,0.45)',
+            backdropFilter: 'blur(4px)',
+          }}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+            {muted ? (
+              <>
+                <path d="M11 5L6 9H3v6h3l5 4V5z" />
+                <line x1="23" y1="9" x2="17" y2="15" />
+                <line x1="17" y1="9" x2="23" y2="15" />
+              </>
+            ) : (
+              <>
+                <path d="M11 5L6 9H3v6h3l5 4V5z" />
+                <path d="M15.5 8.5a5 5 0 010 7" />
+                <path d="M18.5 5.5a9 9 0 010 13" />
+              </>
+            )}
+          </svg>
+        </button>
+      )}
     </>
   )
 }
@@ -2924,6 +2954,7 @@ function startSlowAutoScroll() {
 
 export default function App() {
   const [showStory, setShowStory] = useState(false)
+  const [musicUnlocked, setMusicUnlocked] = useState(false)
   const [muted, setMuted] = useState(false)
   const audioRef = useRef<HTMLAudioElement>(null)
 
@@ -2932,44 +2963,10 @@ export default function App() {
     return () => { document.body.style.overflow = '' }
   }, [showStory])
 
-  // Music on page open (browsers may require a first tap; we retry on any interaction)
-  useEffect(() => {
-    const audio = audioRef.current
-    if (!audio) return
-    audio.volume = 0.42
-
-    const tryPlay = () => {
-      void audio.play().catch(() => undefined)
-    }
-
-    tryPlay()
-    audio.addEventListener('canplay', tryPlay)
-    audio.addEventListener('loadeddata', tryPlay)
-
-    const onInteract = () => {
-      tryPlay()
-      window.removeEventListener('pointerdown', onInteract)
-      window.removeEventListener('touchstart', onInteract)
-      window.removeEventListener('keydown', onInteract)
-    }
-    window.addEventListener('pointerdown', onInteract)
-    window.addEventListener('touchstart', onInteract, { passive: true })
-    window.addEventListener('keydown', onInteract)
-
-    return () => {
-      audio.removeEventListener('canplay', tryPlay)
-      audio.removeEventListener('loadeddata', tryPlay)
-      window.removeEventListener('pointerdown', onInteract)
-      window.removeEventListener('touchstart', onInteract)
-      window.removeEventListener('keydown', onInteract)
-    }
-  }, [])
-
   useEffect(() => {
     const audio = audioRef.current
     if (!audio) return
     audio.muted = muted
-    if (!muted && audio.paused) void audio.play().catch(() => undefined)
   }, [muted])
 
   // Slow auto-scroll after the seal opens the invitation
@@ -2977,6 +2974,33 @@ export default function App() {
     if (!showStory) return
     return startSlowAutoScroll()
   }, [showStory])
+
+  const startMusic = () => {
+    const audio = audioRef.current
+    if (!audio) return
+
+    audio.muted = false
+    audio.volume = 0.42
+    audio.loop = true
+
+    // Synchronous play inside the seal click — required on iOS/Android.
+    const attempt = audio.play()
+    if (attempt) {
+      void attempt.catch(() => {
+        // If buffer was not ready, retry as soon as it can play (still after unlock).
+        const retry = () => {
+          void audio.play().catch(() => undefined)
+          audio.removeEventListener('canplay', retry)
+        }
+        audio.addEventListener('canplay', retry)
+        audio.load()
+        void audio.play().catch(() => undefined)
+      })
+    }
+
+    setMuted(false)
+    setMusicUnlocked(true)
+  }
 
   const toggleMute = () => {
     const audio = audioRef.current
@@ -2996,10 +3020,14 @@ export default function App() {
         audioRef={audioRef}
         muted={muted}
         onToggleMute={toggleMute}
+        unlocked={musicUnlocked}
       />
 
       {!showStory && (
-        <Scene1 onComplete={() => setShowStory(true)} />
+        <Scene1
+          onStartMusic={startMusic}
+          onComplete={() => setShowStory(true)}
+        />
       )}
 
       {showStory && (
