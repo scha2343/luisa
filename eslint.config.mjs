@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "Immersive XV Birthday Invitation/vite.config.ts",
+    "Immersive XV Birthday Invitation/src/main.tsx",
+    "Immersive XV Birthday Invitation/src/vite-env.d.ts",
   ]),
 ]);
 

@@ -1,0 +1,10 @@
+{
+  "description": "Immerse guests in a luxurious Regency-era digital XV birthday invitation featuring elegant storytelling, vintage design, and cinematic interactive elements.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

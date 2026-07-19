@@ -1,26 +1,205 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0a0806;
+  --foreground: #efe3c8;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-eb-garamond);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--background);
+  scroll-behavior: smooth;
 }
 
 body {
+  margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-eb-garamond), Georgia, serif;
+}
+
+body [style*="Cormorant Garamond"] {
+  font-family: var(--font-cormorant), Georgia, serif !important;
+}
+
+body [style*="EB Garamond"] {
+  font-family: var(--font-eb-garamond), Georgia, serif !important;
+}
+
+body [style*="Great Vibes"] {
+  font-family: var(--font-great-vibes), cursive !important;
+}
+
+@keyframes candle-flicker {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  35% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 0.82;
+  }
+}
+
+@keyframes float-particle {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(22px, -110vh, 0);
+  }
+}
+
+@keyframes envelope-appear {
+  from {
+    opacity: 0;
+    transform: translateY(34px) scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes seal-shatter {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(0) scale(1);
+  }
+  45% {
+    transform: translate(-50%, -50%) rotate(-5deg) scale(1.12);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(8deg) scale(0.72);
+  }
+}
+
+@keyframes paper-bloom {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 44px) scaleY(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -72px) scaleY(1);
+  }
+}
+
+@keyframes overlay-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes gold-pulse {
+  0%,
+  100% {
+    filter: brightness(0.92);
+    text-shadow: 0 2px 24px rgb(179 138 46 / 18%);
+  }
+  50% {
+    filter: brightness(1.16);
+    text-shadow: 0 2px 34px rgb(179 138 46 / 38%);
+  }
+}
+
+@keyframes scroll-cue {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(9px);
+  }
+}
+
+@keyframes pendulum {
+  0%,
+  100% {
+    transform: rotate(-12deg);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+}
+
+@keyframes wax-break {
+  0% {
+    opacity: 1;
+    transform: rotate(0) scale(1);
+  }
+  45% {
+    transform: rotate(-7deg) scale(1.12);
+  }
+  100% {
+    opacity: 0.35;
+    transform: rotate(8deg) scale(0.86);
+  }
+}
+
+@keyframes whatsapp-appear {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
