@@ -193,11 +193,418 @@ body [style*="Great Vibes"] {
   }
 }
 
+@keyframes lily-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(4deg);
+  }
+}
+
+@keyframes node-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px rgba(10, 8, 6, 0.9), 0 0 12px rgba(179, 138, 46, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 3px rgba(10, 8, 6, 0.9), 0 0 22px rgba(179, 138, 46, 0.75);
+  }
+}
+
+@keyframes frame-glow {
+  0%,
+  100% {
+    filter: brightness(0.96);
+  }
+  50% {
+    filter: brightness(1.08);
+  }
+}
+
+@keyframes seal-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+/* ── Butterflies: flight paths ──
+   SVG faces LEFT by default.
+   L→R flight: scaleX(-1).  R→L flight: no flip.
+   X must stay monotonic so they never look like they reverse. */
+
+.butterfly-flight {
+  animation-timing-function: cubic-bezier(0.4, 0.05, 0.4, 0.95);
+  animation-iteration-count: infinite;
+  animation-fill-mode: both;
+}
+
+.butterfly-bob {
+  animation-name: butterfly-bob;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.butterfly-flap {
+  animation-name: butterfly-flap;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  transform-origin: 40% 55%;
+}
+
+@keyframes butterfly-flap {
+  0%,
+  100% {
+    transform: scaleX(1) scaleY(1);
+  }
+  50% {
+    transform: scaleX(0.58) scaleY(1.1);
+  }
+}
+
+@keyframes butterfly-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+/* Visible only ~30% of cycle; rest is a quiet pause off-screen. */
+
+/* Left → right. Visible ~0–32%. */
+@keyframes butterfly-route-1 {
+  0% {
+    transform: translate3d(-10vw, 70vh, 0) scaleX(-1) rotate(18deg);
+    opacity: 0;
+  }
+  2% { opacity: 1; }
+  8% {
+    transform: translate3d(18vw, 50vh, 0) scaleX(-1) rotate(6deg);
+  }
+  16% {
+    transform: translate3d(45vw, 34vh, 0) scaleX(-1) rotate(-10deg);
+  }
+  24% {
+    transform: translate3d(75vw, 40vh, 0) scaleX(-1) rotate(8deg);
+  }
+  30% {
+    transform: translate3d(105vw, 22vh, 0) scaleX(-1) rotate(-4deg);
+    opacity: 1;
+  }
+  32%, 100% {
+    transform: translate3d(120vw, 22vh, 0) scaleX(-1) rotate(-4deg);
+    opacity: 0;
+  }
+}
+
+/* Right → left. Visible ~0–30%. */
+@keyframes butterfly-route-2 {
+  0% {
+    transform: translate3d(110vw, 14vh, 0) rotate(-10deg);
+    opacity: 0;
+  }
+  2% { opacity: 1; }
+  10% {
+    transform: translate3d(78vw, 22vh, 0) rotate(4deg);
+  }
+  18% {
+    transform: translate3d(48vw, 16vh, 0) rotate(-8deg);
+  }
+  26% {
+    transform: translate3d(12vw, 40vh, 0) rotate(12deg);
+    opacity: 1;
+  }
+  30%, 100% {
+    transform: translate3d(-14vw, 48vh, 0) rotate(8deg);
+    opacity: 0;
+  }
+}
+
+/* Left → right wavy. Visible ~0–34%. */
+@keyframes butterfly-route-3 {
+  0% {
+    transform: translate3d(-8vw, 42vh, 0) scaleX(-1) rotate(12deg);
+    opacity: 0;
+  }
+  2% { opacity: 1; }
+  10% {
+    transform: translate3d(20vw, 30vh, 0) scaleX(-1) rotate(-6deg);
+  }
+  18% {
+    transform: translate3d(48vw, 48vh, 0) scaleX(-1) rotate(10deg);
+  }
+  26% {
+    transform: translate3d(78vw, 28vh, 0) scaleX(-1) rotate(-8deg);
+  }
+  32% {
+    transform: translate3d(110vw, 16vh, 0) scaleX(-1) rotate(-2deg);
+    opacity: 1;
+  }
+  34%, 100% {
+    transform: translate3d(122vw, 16vh, 0) scaleX(-1) rotate(-2deg);
+    opacity: 0;
+  }
+}
+
+/* Left → right low skim. Visible ~0–28%. */
+@keyframes butterfly-route-4 {
+  0% {
+    transform: translate3d(-10vw, 84vh, 0) scaleX(-1) rotate(6deg);
+    opacity: 0;
+  }
+  2% { opacity: 1; }
+  10% {
+    transform: translate3d(28vw, 76vh, 0) scaleX(-1) rotate(2deg);
+  }
+  18% {
+    transform: translate3d(58vw, 58vh, 0) scaleX(-1) rotate(-10deg);
+  }
+  24% {
+    transform: translate3d(92vw, 36vh, 0) scaleX(-1) rotate(-6deg);
+    opacity: 1;
+  }
+  28%, 100% {
+    transform: translate3d(115vw, 24vh, 0) scaleX(-1) rotate(-8deg);
+    opacity: 0;
+  }
+}
+
+/* Right → left high. Visible ~0–30%. */
+@keyframes butterfly-route-5 {
+  0% {
+    transform: translate3d(112vw, 20vh, 0) rotate(-8deg);
+    opacity: 0;
+  }
+  2% { opacity: 1; }
+  10% {
+    transform: translate3d(80vw, 14vh, 0) rotate(-12deg);
+  }
+  18% {
+    transform: translate3d(48vw, 26vh, 0) rotate(6deg);
+  }
+  26% {
+    transform: translate3d(10vw, 30vh, 0) rotate(8deg);
+    opacity: 1;
+  }
+  30%, 100% {
+    transform: translate3d(-14vw, 38vh, 0) rotate(10deg);
+    opacity: 0;
+  }
+}
+
+/* Left → right mid. Visible ~0–32%. */
+@keyframes butterfly-route-6 {
+  0% {
+    transform: translate3d(-8vw, 56vh, 0) scaleX(-1) rotate(8deg);
+    opacity: 0;
+  }
+  2% { opacity: 1; }
+  10% {
+    transform: translate3d(22vw, 42vh, 0) scaleX(-1) rotate(-6deg);
+  }
+  18% {
+    transform: translate3d(50vw, 52vh, 0) scaleX(-1) rotate(8deg);
+  }
+  26% {
+    transform: translate3d(80vw, 34vh, 0) scaleX(-1) rotate(-8deg);
+  }
+  30% {
+    transform: translate3d(108vw, 26vh, 0) scaleX(-1) rotate(-2deg);
+    opacity: 1;
+  }
+  32%, 100% {
+    transform: translate3d(122vw, 26vh, 0) scaleX(-1) rotate(-2deg);
+    opacity: 0;
+  }
+}
+
+.butterfly-path-1 {
+  animation-name: butterfly-route-1;
+}
+.butterfly-path-2 {
+  animation-name: butterfly-route-2;
+}
+.butterfly-path-3 {
+  animation-name: butterfly-route-3;
+}
+.butterfly-path-4 {
+  animation-name: butterfly-route-4;
+}
+.butterfly-path-5 {
+  animation-name: butterfly-route-5;
+}
+.butterfly-path-6 {
+  animation-name: butterfly-route-6;
+}
+
+@keyframes envelope-fall {
+  0% {
+    transform: translate3d(0, -10%, 0) rotate(-12deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(12px, 120%, 0) rotate(18deg);
+    opacity: 0;
+  }
+}
+
+.envelope-fall {
+  animation-name: envelope-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes glitter-burst {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--gx, 40px), var(--gy, -40px)) scale(0.15);
+    opacity: 0;
+  }
+}
+
+@keyframes glitter-flash {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.4);
+  }
+  40% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+.glitter-spark {
+  animation: glitter-burst 0.9s cubic-bezier(0.12, 0.8, 0.2, 1) forwards;
+}
+
+.glitter-flash {
+  animation: glitter-flash 0.7s ease-out forwards;
+}
+
+@keyframes watch-halo {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes watch-glint-sweep {
+  0% {
+    transform: translateX(-120%) skewX(-12deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  45% {
+    opacity: 0.5;
+  }
+  60%,
+  100% {
+    transform: translateX(120%) skewX(-12deg);
+    opacity: 0;
+  }
+}
+
+.watch-glint {
+  animation: watch-glint-sweep 5.5s ease-in-out infinite;
+}
+
+@keyframes map-glow {
+  0%,
+  100% {
+    opacity: 0.7;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+}
+
+@keyframes map-glint-sweep {
+  0% {
+    transform: translateX(-130%) skewX(-10deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 0.4;
+  }
+  65%,
+  100% {
+    transform: translateX(130%) skewX(-10deg);
+    opacity: 0;
+  }
+}
+
+@keyframes lightbox-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lightbox-frame {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.map-glint {
+  animation: map-glint-sweep 7s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .butterfly-flight,
+  .butterfly-bob,
+  .butterfly-flap,
+  .envelope-fall {
+    animation: none !important;
+    display: none !important;
+  }
+
   *,
   *::before,
   *::after {
     scroll-behavior: auto !important;
+  }
+
+  *:not(.glitter-spark):not(.glitter-flash),
+  *:not(.glitter-spark):not(.glitter-flash)::before,
+  *:not(.glitter-spark):not(.glitter-flash)::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

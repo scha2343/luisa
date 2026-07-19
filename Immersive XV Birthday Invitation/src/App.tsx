@@ -1,13 +1,16 @@
 'use client'
 
 import Image from 'next/image'
-import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
+import { useState, useEffect, useRef, type CSSProperties, type MouseEvent, type RefObject } from 'react'
 
 // ─── Config ────────────────────────────────────────────────────────────────
-const EVENT_DATE = new Date('2025-11-15T19:00:00')
-const WA_NUMBER  = '573001234567'
-const WA_MSG     = encodeURIComponent(
-  '¡Con gran alegría confirmo mi asistencia a los XV años de Luisa Fernanda! 🌹'
+// 12 de septiembre de 2026, 19:00 (hora local Colombia)
+const EVENT_DATE = new Date(2026, 8, 12, 19, 0, 0)
+const MAPS_URL = 'https://maps.app.goo.gl/uVYMgwytHvdZPzsR7'
+const WA_NUMBER = '573103778689'
+const WA_MSG = encodeURIComponent(
+  'Estimados anfitriones,\n\nCon el mayor de los placeres, confirmo mi asistencia a la celebración de los XV años de Luisa Fernanda.\n\nQuedo a la espera de esta noche tan especial.\n\nAtentamente.'
 )
 
 // ─── Stable particle positions (generated once) ───────────────────────────
@@ -21,14 +24,59 @@ const PARTICLES = Array.from({ length: 28 }, (_, i) => ({
 }))
 
 // ─── Album entries ─────────────────────────────────────────────────────────
+type FrameStyle = 'ornate' | 'polaroid' | 'oval'
+
 const ALBUM = [
-  { id: '1519689680058-324335c77eba', caption: 'El primer suspiro...',              label: 'El Comienzo',       w: 480, h: 360 },
-  { id: '1558618666-fcd25c85cd64',   caption: 'Un año de maravillas',              label: 'Primer Año',        w: 480, h: 360 },
-  { id: '1503676260728-1c00da094a0b',caption: 'La primera aventura escolar',       label: 'La Escuela',        w: 480, h: 360 },
-  { id: '1529156069898-49953e39b3ac',caption: 'El amor de su familia',             label: 'La Familia',        w: 480, h: 360 },
-  { id: '1476703993599-0035a21b17a9',caption: 'Risas que no tienen precio',        label: 'La Infancia',       w: 480, h: 360 },
-  { id: '1573497019940-1c28c88b4f3e',caption: 'La joven que emerge con gracia',   label: 'Los Años',          w: 480, h: 360 },
-  { id: '1531746020798-e6953c6e8e04',caption: 'Hoy, en todo su esplendor',        label: 'Quince Años',       w: 480, h: 360 },
+  {
+    src: '/PRIMERAFOTOBEBE.jpeg',
+    year: '2011',
+    caption: 'El primer suspiro...',
+    label: 'El Comienzo',
+    frame: 'ornate' as FrameStyle,
+    tilt: -3,
+    w: 480,
+    h: 560,
+  },
+  {
+    src: '/SEGUNDAFOTO.jpeg',
+    year: '2014',
+    caption: 'Corona de flores y mirada dulce.',
+    label: 'Primeros Años',
+    frame: 'polaroid' as FrameStyle,
+    tilt: 4,
+    w: 480,
+    h: 520,
+  },
+  {
+    src: '/TERCERAFOTO.jpeg',
+    year: '2018',
+    caption: 'Alas de mariposa y magia rosa.',
+    label: 'La Infancia',
+    frame: 'ornate' as FrameStyle,
+    tilt: -2,
+    w: 480,
+    h: 560,
+  },
+  {
+    src: '/CUARTAFOTO.jpeg',
+    year: '2022',
+    caption: 'Elegancia en rojo, lista para brillar.',
+    label: 'Los Años',
+    frame: 'polaroid' as FrameStyle,
+    tilt: 3,
+    w: 480,
+    h: 520,
+  },
+  {
+    src: '/ULTIMAFOTO.png',
+    year: '2026',
+    caption: 'Hoy, en todo su esplendor.',
+    label: 'Quince Años',
+    frame: 'oval' as FrameStyle,
+    tilt: 0,
+    w: 480,
+    h: 600,
+  },
 ]
 
 // ─── Hooks ─────────────────────────────────────────────────────────────────
@@ -48,23 +96,30 @@ function useReveal(threshold = 0.18) {
   return { ref, vis }
 }
 
+function getRemainingTime(now = Date.now()) {
+  const diff = EVENT_DATE.getTime() - now
+  if (!Number.isFinite(diff) || diff <= 0) {
+    return { d: 0, h: 0, m: 0, s: 0 }
+  }
+  return {
+    d: Math.floor(diff / 86_400_000),
+    h: Math.floor((diff % 86_400_000) / 3_600_000),
+    m: Math.floor((diff % 3_600_000) / 60_000),
+    s: Math.floor((diff % 60_000) / 1_000),
+  }
+}
+
 function useCountdown() {
-  const [t, set] = useState({ d: 0, h: 0, m: 0, s: 0 })
+  const [t, set] = useState(getRemainingTime)
+
   useEffect(() => {
-    const tick = () => {
-      const diff = EVENT_DATE.getTime() - Date.now()
-      if (diff <= 0) return set({ d: 0, h: 0, m: 0, s: 0 })
-      set({
-        d: Math.floor(diff / 86_400_000),
-        h: Math.floor((diff % 86_400_000) / 3_600_000),
-        m: Math.floor((diff % 3_600_000)  / 60_000),
-        s: Math.floor((diff % 60_000)     / 1_000),
-      })
-    }
-    tick()
-    const id = setInterval(tick, 1000)
-    return () => clearInterval(id)
+    set(getRemainingTime())
+    const id = window.setInterval(() => {
+      set(getRemainingTime())
+    }, 1000)
+    return () => window.clearInterval(id)
   }, [])
+
   return t
 }
 
@@ -116,8 +171,8 @@ function FloralBorder({ flip = false }: { flip?: boolean }) {
         <circle cx="440" cy="45" r="5" fill={IVORY} />
         {[0,45,90,135,180,225,270,315].map((a,i) => {
           const r  = (a * Math.PI) / 180
-          const cx = 440 + Math.cos(r) * 16
-          const cy =  45 + Math.sin(r) * 16
+          const cx = Number((440 + Math.cos(r) * 16).toFixed(4))
+          const cy = Number((45 + Math.sin(r) * 16).toFixed(4))
           return <ellipse key={i} cx={cx} cy={cy} rx="5.5" ry="2.8"
             transform={`rotate(${a},${cx},${cy})`} />
         })}
@@ -127,8 +182,8 @@ function FloralBorder({ flip = false }: { flip?: boolean }) {
             <circle cx={x} cy="45" r="5.5" />
             {[0,60,120,180,240,300].map((a, j) => {
               const r  = (a * Math.PI) / 180
-              const cx = x + Math.cos(r) * 10
-              const cy = 45 + Math.sin(r) * 10
+              const cx = Number((x + Math.cos(r) * 10).toFixed(4))
+              const cy = Number((45 + Math.sin(r) * 10).toFixed(4))
               return <ellipse key={j} cx={cx} cy={cy} rx="4" ry="2"
                 transform={`rotate(${a},${cx},${cy})`} />
             })}
@@ -175,14 +230,21 @@ function WaxSeal({
       <ellipse cx="70" cy="117" rx="8"  ry="6"  fill={color} opacity="0.30" />
       {/* Body */}
       <circle cx="60" cy="60" r="52" fill={`url(#sg-${initials})`} />
-      {/* Rosette teeth */}
+      {/* Rosette teeth — fixed decimals avoid SSR/client float mismatch */}
       {Array.from({ length: 28 }, (_, i) => {
-        const a  = (i / 28) * Math.PI * 2
+        const a = (i / 28) * Math.PI * 2
+        const c = Math.cos(a)
+        const s = Math.sin(a)
+        const r = (n: number) => Number(n.toFixed(4))
         return (
-          <line key={i}
-            x1={60 + Math.cos(a) * 46} y1={60 + Math.sin(a) * 46}
-            x2={60 + Math.cos(a) * 52} y2={60 + Math.sin(a) * 52}
-            stroke={GOLD} strokeWidth="1.1"
+          <line
+            key={i}
+            x1={r(60 + c * 46)}
+            y1={r(60 + s * 46)}
+            x2={r(60 + c * 52)}
+            y2={r(60 + s * 52)}
+            stroke={GOLD}
+            strokeWidth="1.1"
           />
         )
       })}
@@ -477,7 +539,7 @@ function InvitationPage() {
           textTransform: 'uppercase',
           color: BRONZE, margin: '24px 0 18px',
         }}>
-          — La Sociedad de Ton · Anno Domini 1813 —
+          — Avisos de la Sociedad · Anno Domini 1813 —
         </p>
 
         <p style={{
@@ -572,125 +634,1059 @@ function InvitationPage() {
   )
 }
 
-// ─── Scene 3: Album ────────────────────────────────────────────────────────
-function AlbumPhoto({ photo, index }: { photo: typeof ALBUM[0]; index: number }) {
-  const { ref, vis } = useReveal(0.18)
-
+// ─── Scene 3: Su Historia ──────────────────────────────────────────────────
+function GoldSvgIcon({
+  src,
+  size = 48,
+  opacity = 0.85,
+  rotate = 0,
+  style,
+}: {
+  src: string
+  size?: number
+  opacity?: number
+  rotate?: number
+  style?: CSSProperties
+}) {
   return (
-    <div
-      ref={ref}
+    <span
+      aria-hidden
       style={{
-        minHeight: '100vh',
-        background: '#120d06',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: '60px 24px',
-        position: 'relative', overflow: 'hidden',
+        display: 'inline-block',
+        width: size,
+        height: size,
+        opacity,
+        transform: `rotate(${rotate}deg)`,
+        background: `linear-gradient(145deg, #f0d060 0%, ${GOLD} 45%, ${BRONZE} 100%)`,
+        WebkitMaskImage: `url(${src})`,
+        maskImage: `url(${src})`,
+        WebkitMaskSize: 'contain',
+        maskSize: 'contain',
+        WebkitMaskRepeat: 'no-repeat',
+        maskRepeat: 'no-repeat',
+        WebkitMaskPosition: 'center',
+        maskPosition: 'center',
+        filter: 'drop-shadow(0 0 8px rgba(179,138,46,0.45))',
+        ...style,
       }}
-    >
-      {/* Warm vignette */}
-      <div style={{
-        position: 'absolute', inset: 0, pointerEvents: 'none',
-        background: 'radial-gradient(ellipse 72% 72% at 50% 50%, rgba(55,28,6,0.28) 0%, rgba(6,3,0,0.88) 100%)',
-      }} />
-      {/* Corner botanical accents */}
-      <svg style={{ position: 'absolute', top: 20, left: 20, opacity: 0.18 }}
-        viewBox="0 0 80 80" width="80" height="80">
-        <g fill={GOLD} stroke={GOLD} strokeWidth="0.5">
-          <ellipse cx="15" cy="60" rx="18" ry="9" transform="rotate(-40,15,60)" />
-          <ellipse cx="30" cy="50" rx="14" ry="7" transform="rotate(-20,30,50)" />
-          <ellipse cx="45" cy="38" rx="10" ry="5" transform="rotate(5,45,38)" />
-          <circle cx="50" cy="30" r="3.5" />
-          {[0,60,120,180,240,300].map((a,i) => {
-            const r=(a*Math.PI)/180
-            return <ellipse key={i} cx={50+Math.cos(r)*7} cy={30+Math.sin(r)*7} rx="3.5" ry="1.8"
-              transform={`rotate(${a},${50+Math.cos(r)*7},${30+Math.sin(r)*7})`} />
-          })}
-        </g>
+    />
+  )
+}
+
+function LotusIcon({ size = 40, rotate = 0, opacity = 0.9 }: { size?: number; rotate?: number; opacity?: number }) {
+  return (
+    <GoldSvgIcon
+      src="/flower-lotus-thin-svgrepo-com.svg"
+      size={size}
+      rotate={rotate}
+      opacity={opacity}
+    />
+  )
+}
+
+function OrnamentIcon({ size = 64, rotate = 0, opacity = 0.55 }: { size?: number; rotate?: number; opacity?: number }) {
+  return (
+    <GoldSvgIcon
+      src="/flower-ornament-svgrepo-com.svg"
+      size={size}
+      rotate={rotate}
+      opacity={opacity}
+    />
+  )
+}
+
+const HISTORIA_DECOR: Array<{
+  type: 'ornament' | 'lotus'
+  top?: string
+  bottom?: string
+  left?: string
+  right?: string
+  size: number
+  rotate: number
+  opacity: number
+  delay: string
+}> = [
+  { type: 'ornament' as const, top: '6%', left: '-2%', size: 110, rotate: -18, opacity: 0.28, delay: '0s' },
+  { type: 'lotus' as const, top: '12%', right: '4%', size: 52, rotate: 12, opacity: 0.55, delay: '0.4s' },
+  { type: 'ornament' as const, top: '28%', right: '-4%', size: 130, rotate: 22, opacity: 0.22, delay: '0.8s' },
+  { type: 'lotus' as const, top: '38%', left: '2%', size: 44, rotate: -8, opacity: 0.5, delay: '1.2s' },
+  { type: 'ornament' as const, top: '52%', left: '-6%', size: 120, rotate: -30, opacity: 0.26, delay: '0.2s' },
+  { type: 'lotus' as const, top: '62%', right: '1%', size: 58, rotate: 16, opacity: 0.48, delay: '1.6s' },
+  { type: 'ornament' as const, top: '74%', right: '-3%', size: 100, rotate: 8, opacity: 0.24, delay: '0.6s' },
+  { type: 'lotus' as const, top: '84%', left: '5%', size: 40, rotate: -14, opacity: 0.52, delay: '1s' },
+  { type: 'ornament' as const, bottom: '2%', left: '30%', size: 90, rotate: 40, opacity: 0.2, delay: '1.4s' },
+]
+
+function HistoriaDecor() {
+  return (
+    <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 0 }}>
+      {HISTORIA_DECOR.map((d, i) => (
+        <div
+          key={i}
+          style={{
+            position: 'absolute',
+            top: d.top,
+            bottom: d.bottom,
+            left: d.left,
+            right: d.right,
+            animation: `lily-float 6s ease-in-out ${d.delay} infinite`,
+          }}
+        >
+          {d.type === 'lotus' ? (
+            <LotusIcon size={d.size} rotate={d.rotate} opacity={d.opacity} />
+          ) : (
+            <OrnamentIcon size={d.size} rotate={d.rotate} opacity={d.opacity} />
+          )}
+        </div>
+      ))}
+      {/* Soft spiral vine accents along the sides */}
+      <svg
+        viewBox="0 0 120 800"
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: '8%',
+          height: '84%',
+          width: 70,
+          opacity: 0.35,
+        }}
+        preserveAspectRatio="xMidYMin meet"
+      >
+        <defs>
+          <linearGradient id="vineGoldL" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={GOLD} stopOpacity="0.1" />
+            <stop offset="50%" stopColor={GOLD} stopOpacity="0.85" />
+            <stop offset="100%" stopColor={BRONZE} stopOpacity="0.2" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M70 0 C20 60 90 120 40 180 C-10 240 80 300 35 360 C-5 420 85 480 40 540 C0 600 90 660 50 720 C30 760 60 800 55 800"
+          fill="none"
+          stroke="url(#vineGoldL)"
+          strokeWidth="1.6"
+        />
+        <path
+          d="M55 40 C90 70 30 100 70 130 C105 160 25 200 65 230"
+          fill="none"
+          stroke={GOLD}
+          strokeWidth="1"
+          opacity="0.5"
+        />
+        {[90, 220, 350, 480, 610].map((y, i) => (
+          <g key={i} transform={`translate(${30 + (i % 2) * 20}, ${y})`}>
+            <path
+              d="M0 0 C12 -8 22 -4 18 8 C14 18 4 14 0 0"
+              fill="none"
+              stroke={GOLD}
+              strokeWidth="1.1"
+              opacity="0.7"
+            />
+            <circle cx="10" cy="-2" r="2" fill={GOLD} opacity="0.65" />
+          </g>
+        ))}
       </svg>
+      <svg
+        viewBox="0 0 120 800"
+        style={{
+          position: 'absolute',
+          right: 0,
+          top: '8%',
+          height: '84%',
+          width: 70,
+          opacity: 0.35,
+          transform: 'scaleX(-1)',
+        }}
+        preserveAspectRatio="xMidYMin meet"
+      >
+        <defs>
+          <linearGradient id="vineGoldR" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={GOLD} stopOpacity="0.1" />
+            <stop offset="50%" stopColor={GOLD} stopOpacity="0.85" />
+            <stop offset="100%" stopColor={BRONZE} stopOpacity="0.2" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M70 0 C20 60 90 120 40 180 C-10 240 80 300 35 360 C-5 420 85 480 40 540 C0 600 90 660 50 720 C30 760 60 800 55 800"
+          fill="none"
+          stroke="url(#vineGoldR)"
+          strokeWidth="1.6"
+        />
+        {[120, 280, 420, 560, 700].map((y, i) => (
+          <g key={i} transform={`translate(${28 + (i % 2) * 18}, ${y})`}>
+            <path
+              d="M0 0 C14 -10 24 -2 16 10 C10 18 2 12 0 0"
+              fill="none"
+              stroke={GOLD}
+              strokeWidth="1.1"
+              opacity="0.7"
+            />
+          </g>
+        ))}
+      </svg>
+    </div>
+  )
+}
 
-      <div style={{
-        position: 'relative', zIndex: 1,
-        textAlign: 'center',
-        opacity: vis ? 1 : 0,
-        transform: vis ? 'translateY(0) scale(1)' : 'translateY(56px) scale(0.96)',
-        transition: 'all 1.4s cubic-bezier(0.16,1,0.3,1)',
-      }}>
-        {/* Index / label */}
-        <p style={{
-          fontFamily: "'EB Garamond', serif",
-          fontSize: 11, letterSpacing: '5px', textTransform: 'uppercase',
-          color: GOLD, opacity: 0.65, marginBottom: 22,
-        }}>
-          {String(index + 1).padStart(2, '0')} · {photo.label}
+function ParchmentLabel({
+  year,
+  caption,
+  rotate = -2,
+}: {
+  year: string
+  caption: string
+  rotate?: number
+}) {
+  return (
+    <div style={{ position: 'relative', display: 'inline-block' }}>
+      <div
+        style={{
+          position: 'absolute',
+          top: -18,
+          left: -14,
+          zIndex: 0,
+          animation: 'lily-float 5.5s ease-in-out infinite',
+        }}
+      >
+        <LotusIcon size={26} rotate={-20} opacity={0.65} />
+      </div>
+      <div
+        style={{
+          position: 'absolute',
+          bottom: -16,
+          right: -18,
+          zIndex: 0,
+          animation: 'lily-float 6.5s ease-in-out 0.8s infinite',
+        }}
+      >
+        <OrnamentIcon size={36} rotate={30} opacity={0.4} />
+      </div>
+      <div
+        style={{
+          position: 'relative',
+          zIndex: 1,
+          maxWidth: 180,
+          padding: '10px 12px 12px',
+          background: `linear-gradient(160deg, #f4e6c8 0%, #e8d4a8 45%, #dcc28a 100%)`,
+          boxShadow: '0 6px 16px rgba(0,0,0,0.4), inset 0 0 14px rgba(90,50,10,0.1)',
+          transform: `rotate(${rotate}deg)`,
+          clipPath: 'polygon(2% 4%, 97% 0%, 100% 92%, 96% 100%, 3% 98%, 0% 10%)',
+        }}
+      >
+        <p
+          style={{
+            fontFamily: "'Cormorant Garamond', serif",
+            fontSize: 20,
+            fontWeight: 700,
+            color: BRONZE,
+            margin: '0 0 4px',
+            letterSpacing: '1px',
+            lineHeight: 1,
+          }}
+        >
+          {year}
         </p>
-
-        {/* Gold frame */}
-        <div style={{
-          position: 'relative', display: 'inline-block',
-          padding: 14,
-          background: `linear-gradient(145deg, #c8a040 0%, ${BRONZE} 28%, ${GOLD} 52%, ${BRONZE} 76%, #c8a040 100%)`,
-          boxShadow: `0 0 0 2px ${INK}, 0 12px 48px rgba(0,0,0,0.85), inset 0 0 16px rgba(0,0,0,0.25)`,
-        }}>
-          {/* Corner ornament dots */}
-          {[0,1,2,3].map(i => (
-            <div key={i} style={{
-              position: 'absolute',
-              top:    i < 2   ? 5 : undefined, bottom: i >= 2  ? 5 : undefined,
-              left:   i%2===0 ? 5 : undefined, right:  i%2===1 ? 5 : undefined,
-              width: 20, height: 20,
-              borderTop:    i < 2   ? `2px solid ${NAVY}` : undefined,
-              borderBottom: i >= 2  ? `2px solid ${NAVY}` : undefined,
-              borderLeft:   i%2===0 ? `2px solid ${NAVY}` : undefined,
-              borderRight:  i%2===1 ? `2px solid ${NAVY}` : undefined,
-            }} />
-          ))}
-          <Image
-            src={`https://images.unsplash.com/photo-${photo.id}?w=${photo.w}&h=${photo.h}&fit=crop&auto=format`}
-            alt={photo.caption}
-            width={photo.w}
-            height={photo.h}
-            style={{
-              display: 'block',
-              width:  'min(400px, 78vw)',
-              height: 'min(300px, 58vw)',
-              objectFit: 'cover',
-              filter: 'sepia(0.65) contrast(0.88) brightness(0.82) saturate(0.75)',
-            }}
-          />
-        </div>
-
-        {/* Caption */}
-        <div style={{ marginTop: 26 }}>
-          <p style={{
-            fontFamily: "'Great Vibes', cursive",
-            fontSize: 'clamp(22px,4vw,30px)',
-            color: IVORY, margin: '0 0 10px', opacity: 0.9,
-          }}>
-            {photo.caption}
-          </p>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-            <span style={{ width: 44, height: 1, background: `rgba(179,138,46,0.42)` }} />
-            <span style={{ fontSize: 14, color: GOLD, letterSpacing: '2px', fontFamily: "'EB Garamond'" }}>❧</span>
-            <span style={{ width: 44, height: 1, background: `rgba(179,138,46,0.42)` }} />
-          </div>
-        </div>
+        <p
+          style={{
+            fontFamily: "'EB Garamond', serif",
+            fontSize: 12,
+            fontStyle: 'italic',
+            color: INK,
+            margin: 0,
+            lineHeight: 1.35,
+            opacity: 0.85,
+          }}
+        >
+          {caption}
+        </p>
       </div>
     </div>
   )
 }
 
+function PhotoLightbox({
+  photo,
+  onClose,
+}: {
+  photo: (typeof ALBUM)[number]
+  onClose: () => void
+}) {
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prev
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [onClose])
+
+  if (!mounted) return null
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={photo.caption}
+      onClick={onClose}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 200,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 'clamp(16px, 4vw, 40px)',
+        background: 'rgba(6, 8, 16, 0.88)',
+        backdropFilter: 'blur(6px)',
+        animation: 'lightbox-in 0.35s ease forwards',
+        cursor: 'zoom-out',
+      }}
+    >
+      <button
+        type="button"
+        aria-label="Cerrar"
+        onClick={onClose}
+        style={{
+          position: 'absolute',
+          top: 18,
+          right: 18,
+          width: 40,
+          height: 40,
+          borderRadius: '50%',
+          border: `1px solid ${GOLD}`,
+          background: 'rgba(29,36,59,0.85)',
+          color: GOLD,
+          fontSize: 22,
+          lineHeight: 1,
+          cursor: 'pointer',
+          zIndex: 2,
+        }}
+      >
+        ×
+      </button>
+
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          position: 'relative',
+          maxWidth: 'min(520px, 94vw)',
+          maxHeight: '88vh',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 14,
+          cursor: 'default',
+          animation: 'lightbox-frame 0.45s cubic-bezier(0.16,1,0.3,1) forwards',
+        }}
+      >
+        <div
+          style={{
+            padding: 8,
+            background: `linear-gradient(145deg, #e0c060 0%, ${GOLD} 30%, ${BRONZE} 55%, ${GOLD} 78%, #c8a040 100%)`,
+            boxShadow: `0 0 0 2px ${INK}, 0 20px 50px rgba(0,0,0,0.65), 0 0 40px rgba(179,138,46,0.25)`,
+          }}
+        >
+          <div
+            style={{
+              position: 'relative',
+              overflow: 'hidden',
+              background: INK,
+              maxHeight: 'min(72vh, 640px)',
+            }}
+          >
+            <Image
+              src={photo.src}
+              alt={photo.caption}
+              width={photo.w}
+              height={photo.h}
+              priority
+              style={{
+                display: 'block',
+                width: '100%',
+                height: 'auto',
+                maxHeight: 'min(72vh, 640px)',
+                objectFit: 'contain',
+              }}
+            />
+          </div>
+        </div>
+
+        <div style={{ textAlign: 'center', maxWidth: 420 }}>
+          <p
+            style={{
+              margin: 0,
+              fontFamily: 'Cormorant Garamond, serif',
+              fontSize: 13,
+              letterSpacing: '0.28em',
+              textTransform: 'uppercase',
+              color: GOLD,
+            }}
+          >
+            {photo.year} · {photo.label}
+          </p>
+          <p
+            style={{
+              margin: '6px 0 0',
+              fontFamily: 'Great Vibes, cursive',
+              fontSize: 'clamp(22px, 5vw, 30px)',
+              color: IVORY,
+              lineHeight: 1.2,
+            }}
+          >
+            {photo.caption}
+          </p>
+        </div>
+      </div>
+    </div>,
+    document.body
+  )
+}
+
+function StoryFrame({
+  photo,
+  expandable = false,
+  onExpand,
+}: {
+  photo: (typeof ALBUM)[number]
+  expandable?: boolean
+  onExpand?: () => void
+}) {
+  const imgFilter = 'sepia(0.25) contrast(0.95) brightness(0.92) saturate(0.9)'
+
+  const frame = (() => {
+  if (photo.frame === 'oval') {
+    return (
+      <div
+        style={{
+          position: 'relative',
+          width: 'min(150px, 38vw)',
+          aspectRatio: '3 / 4',
+          padding: 7,
+          borderRadius: '50%',
+          background: `linear-gradient(145deg, #e0c060 0%, ${GOLD} 35%, ${BRONZE} 70%, #c8a040 100%)`,
+          boxShadow: `0 0 0 2px ${INK}, 0 10px 24px rgba(0,0,0,0.55), 0 0 24px rgba(179,138,46,0.2)`,
+          animation: 'frame-glow 4.5s ease-in-out infinite',
+        }}
+      >
+        <div
+          style={{
+            position: 'absolute',
+            inset: 3,
+            borderRadius: '50%',
+            border: `1px solid rgba(29,36,59,0.55)`,
+            pointerEvents: 'none',
+            zIndex: 2,
+          }}
+        />
+        <div style={{ position: 'relative', width: '100%', height: '100%', borderRadius: '50%', overflow: 'hidden' }}>
+          <Image
+            src={photo.src}
+            alt={photo.caption}
+            width={photo.w}
+            height={photo.h}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', filter: imgFilter }}
+          />
+        </div>
+      </div>
+    )
+  }
+
+  if (photo.frame === 'polaroid') {
+    return (
+      <div
+        style={{
+          position: 'relative',
+          width: 'min(140px, 36vw)',
+          padding: '8px 8px 30px',
+          background: '#f2e8d4',
+          boxShadow: '0 8px 22px rgba(0,0,0,0.5)',
+          border: '1px solid rgba(124,90,39,0.25)',
+        }}
+      >
+        <div style={{ position: 'relative', overflow: 'hidden', aspectRatio: '4 / 5' }}>
+          <Image
+            src={photo.src}
+            alt={photo.caption}
+            width={photo.w}
+            height={photo.h}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', filter: imgFilter }}
+          />
+        </div>
+        <div
+          style={{
+            position: 'absolute',
+            bottom: 6,
+            right: 8,
+            width: 18,
+            height: 18,
+            borderRadius: '50%',
+            background: `radial-gradient(circle at 35% 30%, #5a3a18, ${BRONZE} 70%)`,
+            boxShadow: '0 2px 5px rgba(0,0,0,0.35)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: GOLD,
+            fontSize: 8,
+          }}
+        >
+          ✦
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div
+      style={{
+        position: 'relative',
+        width: 'min(150px, 38vw)',
+        padding: 7,
+        background: `linear-gradient(145deg, #e0c060 0%, ${GOLD} 30%, ${BRONZE} 55%, ${GOLD} 78%, #c8a040 100%)`,
+        boxShadow: `0 0 0 2px ${INK}, 0 10px 24px rgba(0,0,0,0.6), inset 0 0 10px rgba(0,0,0,0.2)`,
+      }}
+    >
+      {[0, 1, 2, 3].map((i) => (
+        <div
+          key={i}
+          style={{
+            position: 'absolute',
+            top: i < 2 ? 3 : undefined,
+            bottom: i >= 2 ? 3 : undefined,
+            left: i % 2 === 0 ? 3 : undefined,
+            right: i % 2 === 1 ? 3 : undefined,
+            width: 12,
+            height: 12,
+            borderTop: i < 2 ? `1.5px solid ${NAVY}` : undefined,
+            borderBottom: i >= 2 ? `1.5px solid ${NAVY}` : undefined,
+            borderLeft: i % 2 === 0 ? `1.5px solid ${NAVY}` : undefined,
+            borderRight: i % 2 === 1 ? `1.5px solid ${NAVY}` : undefined,
+          }}
+        />
+      ))}
+      <div style={{ position: 'relative', overflow: 'hidden', aspectRatio: '4 / 5' }}>
+        <Image
+          src={photo.src}
+          alt={photo.caption}
+          width={photo.w}
+          height={photo.h}
+          style={{ width: '100%', height: '100%', objectFit: 'cover', filter: imgFilter }}
+        />
+      </div>
+    </div>
+  )
+  })()
+
+  return (
+    <div
+      role={expandable ? 'button' : undefined}
+      tabIndex={expandable ? 0 : undefined}
+      aria-label={expandable ? `Ver foto: ${photo.caption}` : undefined}
+      onClick={expandable ? onExpand : undefined}
+      onKeyDown={
+        expandable
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                onExpand?.()
+              }
+            }
+          : undefined
+      }
+      style={{
+        position: 'relative',
+        display: 'inline-block',
+        cursor: expandable ? 'zoom-in' : 'default',
+        transition: expandable ? 'transform 0.25s ease' : undefined,
+      }}
+      onMouseEnter={(e) => {
+        if (expandable) e.currentTarget.style.transform = 'scale(1.04)'
+      }}
+      onMouseLeave={(e) => {
+        if (expandable) e.currentTarget.style.transform = 'scale(1)'
+      }}
+    >
+      <div
+        style={{
+          position: 'absolute',
+          top: -20,
+          left: -22,
+          zIndex: 2,
+          animation: 'lily-float 5s ease-in-out infinite',
+          pointerEvents: 'none',
+        }}
+      >
+        <LotusIcon size={32} rotate={-15} opacity={0.8} />
+      </div>
+      <div
+        style={{
+          position: 'absolute',
+          bottom: -14,
+          right: -24,
+          zIndex: 0,
+          animation: 'lily-float 6.8s ease-in-out 0.6s infinite',
+          pointerEvents: 'none',
+        }}
+      >
+        <OrnamentIcon size={48} rotate={20} opacity={0.42} />
+      </div>
+      <div style={{ position: 'relative', zIndex: 1 }}>{frame}</div>
+    </div>
+  )
+}
+
+function HistoriaMoment({
+  photo,
+  index,
+  onExpand,
+}: {
+  photo: (typeof ALBUM)[number]
+  index: number
+  onExpand?: (photo: (typeof ALBUM)[number]) => void
+}) {
+  const { ref, vis } = useReveal(0.2)
+  const fromLeft = index % 2 === 0
+  const expandable = index < ALBUM.length - 1
+  const handleExpand = expandable && onExpand ? () => onExpand(photo) : undefined
+
+  return (
+    <div
+      ref={ref}
+      className="historia-moment"
+      style={{
+        position: 'relative',
+        display: 'grid',
+        gridTemplateColumns: '1fr auto 1fr',
+        alignItems: 'center',
+        gap: 'clamp(8px, 2vw, 16px)',
+        padding: '18px 0',
+      }}
+    >
+      <div
+        className="historia-side"
+        style={{
+          display: 'flex',
+          justifyContent: fromLeft ? 'flex-end' : 'flex-start',
+          opacity: vis ? 1 : 0,
+          transform: vis
+            ? 'translateX(0)'
+            : `translateX(${fromLeft ? '-24px' : '24px'})`,
+          transition: `all 0.9s cubic-bezier(0.16,1,0.3,1) ${0.08 + index * 0.04}s`,
+        }}
+      >
+        {fromLeft ? (
+          <div style={{ transform: `rotate(${photo.tilt}deg)` }}>
+            <StoryFrame photo={photo} expandable={expandable} onExpand={handleExpand} />
+          </div>
+        ) : (
+          <ParchmentLabel year={photo.year} caption={photo.caption} rotate={-3 + (index % 3)} />
+        )}
+      </div>
+
+      <div
+        className="historia-node"
+        style={{
+          position: 'relative',
+          zIndex: 2,
+          width: 24,
+          height: 24,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          opacity: vis ? 1 : 0,
+          transform: vis ? 'scale(1)' : 'scale(0.4)',
+          transition: `all 0.7s cubic-bezier(0.16,1,0.3,1) ${0.1 + index * 0.04}s`,
+        }}
+      >
+        <div
+          style={{
+            width: 10,
+            height: 10,
+            borderRadius: '50%',
+            background: `radial-gradient(circle at 35% 30%, #f0d060, ${GOLD} 60%, ${BRONZE})`,
+            boxShadow: `0 0 0 2px rgba(10,8,6,0.9), 0 0 12px rgba(179,138,46,0.5)`,
+            animation: vis ? 'node-pulse 3s ease-in-out infinite' : undefined,
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            top: fromLeft ? -22 : 'auto',
+            bottom: fromLeft ? 'auto' : -22,
+            left: fromLeft ? -10 : 'auto',
+            right: fromLeft ? 'auto' : -10,
+            opacity: 0.9,
+            animation: vis
+              ? `lily-float 5s ease-in-out ${index * 0.4}s infinite`
+              : undefined,
+          }}
+        >
+          <LotusIcon size={30} rotate={fromLeft ? -12 : 12} />
+        </div>
+        <div
+          style={{
+            position: 'absolute',
+            top: fromLeft ? 'auto' : -16,
+            bottom: fromLeft ? -16 : 'auto',
+            left: fromLeft ? 'auto' : -28,
+            right: fromLeft ? -28 : 'auto',
+            opacity: 0.45,
+            animation: vis
+              ? `lily-float 7s ease-in-out ${index * 0.35 + 0.5}s infinite`
+              : undefined,
+          }}
+        >
+          <OrnamentIcon size={42} rotate={fromLeft ? 25 : -25} opacity={0.7} />
+        </div>
+      </div>
+
+      <div
+        className="historia-side"
+        style={{
+          display: 'flex',
+          justifyContent: fromLeft ? 'flex-start' : 'flex-end',
+          opacity: vis ? 1 : 0,
+          transform: vis
+            ? 'translateX(0)'
+            : `translateX(${fromLeft ? '24px' : '-24px'})`,
+          transition: `all 0.9s cubic-bezier(0.16,1,0.3,1) ${0.14 + index * 0.04}s`,
+        }}
+      >
+        {fromLeft ? (
+          <ParchmentLabel year={photo.year} caption={photo.caption} rotate={2 - (index % 3)} />
+        ) : (
+          <div style={{ transform: `rotate(${photo.tilt}deg)` }}>
+            <StoryFrame photo={photo} expandable={expandable} onExpand={handleExpand} />
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function HistoriaSection() {
+  const { ref: headerRef, vis: headerVis } = useReveal(0.15)
+  const { ref: closeRef, vis: closeVis } = useReveal(0.2)
+  const vineRef = useRef<HTMLDivElement>(null)
+  const [vineProgress, setVineProgress] = useState(0)
+  const [openPhoto, setOpenPhoto] = useState<(typeof ALBUM)[number] | null>(null)
+
+  useEffect(() => {
+    const onScroll = () => {
+      const el = vineRef.current
+      if (!el) return
+      const rect = el.getBoundingClientRect()
+      const view = window.innerHeight
+      const total = rect.height
+      const seen = Math.min(Math.max(view - rect.top, 0), total + view)
+      setVineProgress(Math.min(1, Math.max(0, seen / (total + view * 0.35))))
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  return (
+    <section
+      style={{
+        position: 'relative',
+        background: '#0c1224',
+        overflow: 'hidden',
+        padding: 'clamp(40px, 6vw, 64px) clamp(14px, 3vw, 28px) clamp(48px, 7vw, 72px)',
+      }}
+    >
+      {openPhoto && (
+        <PhotoLightbox photo={openPhoto} onClose={() => setOpenPhoto(null)} />
+      )}
+      {/* Textured navy backdrop */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          background: `
+            radial-gradient(ellipse 80% 50% at 20% 10%, rgba(179,138,46,0.12) 0%, transparent 55%),
+            radial-gradient(ellipse 70% 45% at 85% 70%, rgba(29,36,59,0.9) 0%, transparent 50%),
+            linear-gradient(180deg, #0a0e1a 0%, #121a30 40%, #0a1020 100%)
+          `,
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          opacity: 0.07,
+          backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='280'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='280' height='280' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E")`,
+        }}
+      />
+
+      <HistoriaDecor />
+
+      <div style={{ position: 'relative', zIndex: 1, maxWidth: 720, margin: '0 auto' }}>
+        {/* Header */}
+        <div
+          ref={headerRef}
+          style={{
+            maxWidth: 380,
+            marginBottom: 28,
+            opacity: headerVis ? 1 : 0,
+            transform: headerVis ? 'translateY(0)' : 'translateY(18px)',
+            transition: 'all 1s cubic-bezier(0.16,1,0.3,1)',
+          }}
+        >
+          <p
+            style={{
+              fontFamily: "'Great Vibes', cursive",
+              fontSize: 'clamp(34px, 6vw, 44px)',
+              color: IVORY,
+              margin: '0 0 4px',
+              lineHeight: 1.05,
+              textShadow: '0 0 28px rgba(179,138,46,0.22)',
+            }}
+          >
+            Su historia
+          </p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+            <LotusIcon size={22} opacity={0.7} />
+            <svg viewBox="0 0 200 20" width="100" height="12" style={{ opacity: 0.75 }}>
+              <path
+                d="M4 14 Q50 2 100 12 Q150 22 196 8"
+                fill="none"
+                stroke={GOLD}
+                strokeWidth="1.2"
+              />
+              <circle cx="100" cy="12" r="2.5" fill={GOLD} />
+            </svg>
+            <OrnamentIcon size={28} rotate={15} opacity={0.55} />
+          </div>
+          <p
+            style={{
+              fontFamily: "'Cormorant Garamond', serif",
+              fontSize: 'clamp(13px, 1.8vw, 15px)',
+              color: 'rgba(239,227,200,0.78)',
+              lineHeight: 1.55,
+              margin: 0,
+              maxWidth: 340,
+            }}
+          >
+            Cada capítulo escrito con amor, valentía y una luz propia.
+          </p>
+        </div>
+
+        {/* Timeline + vine */}
+        <div ref={vineRef} style={{ position: 'relative' }}>
+          {/* Growing gold vine */}
+          <div
+            style={{
+              position: 'absolute',
+              top: 0,
+              bottom: 0,
+              left: '50%',
+              width: 2,
+              transform: 'translateX(-50%)',
+              zIndex: 0,
+              pointerEvents: 'none',
+            }}
+          >
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background: 'rgba(179,138,46,0.15)',
+              }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                height: `${vineProgress * 100}%`,
+                background: `linear-gradient(180deg, ${GOLD} 0%, #e0c060 40%, ${BRONZE} 100%)`,
+                boxShadow: '0 0 12px rgba(179,138,46,0.45)',
+                transition: 'height 0.15s linear',
+              }}
+            />
+            {/* Decorative vine curls */}
+            <svg
+              viewBox="0 0 80 100"
+              preserveAspectRatio="none"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: 80,
+                left: '50%',
+                marginLeft: -40,
+                height: '100%',
+                opacity: 0.35,
+                overflow: 'visible',
+              }}
+            >
+              <path
+                d="M40 0 Q55 8 48 16 Q32 24 40 32 Q55 40 40 48 Q25 56 40 64 Q58 72 40 80 Q28 88 40 100"
+                fill="none"
+                stroke={GOLD}
+                strokeWidth="1.4"
+                strokeDasharray="320"
+                strokeDashoffset={320 * (1 - vineProgress)}
+                style={{ transition: 'stroke-dashoffset 0.15s linear' }}
+              />
+            </svg>
+          </div>
+
+          {ALBUM.map((photo, i) => (
+            <HistoriaMoment
+              key={photo.src}
+              photo={photo}
+              index={i}
+              onExpand={setOpenPhoto}
+            />
+          ))}
+        </div>
+
+        {/* Closing parchment */}
+        <div
+          ref={closeRef}
+          style={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            marginTop: 20,
+            opacity: closeVis ? 1 : 0,
+            transform: closeVis ? 'translateY(0) rotate(0)' : 'translateY(18px) rotate(2deg)',
+            transition: 'all 1s cubic-bezier(0.16,1,0.3,1)',
+          }}
+        >
+          <div
+            style={{
+              position: 'relative',
+              maxWidth: 240,
+              padding: '16px 18px 22px',
+              background: `linear-gradient(165deg, #f3e5c4 0%, #e6d2a4 50%, #d4bc84 100%)`,
+              boxShadow: '0 8px 22px rgba(0,0,0,0.45), inset 0 0 16px rgba(90,50,10,0.1)',
+              clipPath: 'polygon(1% 3%, 98% 0%, 100% 94%, 97% 100%, 2% 98%, 0% 8%)',
+              transform: 'rotate(-1.5deg)',
+            }}
+          >
+            <p
+              style={{
+                fontFamily: "'EB Garamond', serif",
+                fontStyle: 'italic',
+                fontSize: 14,
+                color: INK,
+                margin: '0 36px 0 0',
+                lineHeight: 1.4,
+              }}
+            >
+              Un nuevo capítulo está por comenzar...
+            </p>
+            <div
+              style={{
+                position: 'absolute',
+                bottom: -6,
+                right: 12,
+                animation: closeVis ? 'seal-bob 3.5s ease-in-out infinite' : undefined,
+              }}
+            >
+              <WaxSeal size={48} initials="LF" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile: stack centered */}
+      <style>{`
+        @media (max-width: 700px) {
+          .historia-moment {
+            grid-template-columns: 1fr !important;
+            justify-items: center !important;
+            gap: 10px !important;
+            padding: 16px 0 !important;
+          }
+          .historia-moment .historia-side {
+            justify-content: center !important;
+            width: 100%;
+          }
+          .historia-moment .historia-node {
+            order: -1;
+          }
+        }
+      `}</style>
+    </section>
+  )
+}
+
 // ─── Scene 4: Event Details ────────────────────────────────────────────────
 const DETAILS = [
-  { icon: '✦', label: 'Fecha',     value: 'Sábado 15 de Noviembre',  sub: 'Anno Domini MMXXV' },
-  { icon: '◈', label: 'Hora',      value: '7:00 de la tarde',        sub: 'Las puertas abren al ocaso' },
-  { icon: '⬡', label: 'Lugar',     value: 'Salón Imperial Crystal',  sub: 'Carrera 45 · Bogotá' },
-  { icon: '◇', label: 'Vestimenta',value: 'Etiqueta Rigurosa',       sub: 'Azul marino · Blanco · Cielo' },
-  { icon: '❦', label: 'Sus Padres',value: 'Orlando & Adriana',       sub: 'Murillo · Chaverra' },
-  { icon: '❧', label: 'Obsequio',  value: 'El Libro de Memorias',    sub: 'Una nota escrita a mano' },
+  { icon: '✦', label: 'Fecha',     value: 'Sábado 12 de Septiembre', sub: 'Anno Domini MMXXVI' },
+  { icon: '◈', label: 'Hora',      value: '7:00 de la noche',        sub: 'Recogida en Parque San Antonio' },
+  { icon: '⬡', label: 'Lugar',     value: 'Parque San Antonio',      sub: 'Punto de encuentro y recogida' },
+  { icon: '❦', label: 'Sus Padres',value: 'Luis & Cindy',             sub: 'Murillo · Chaverra' },
+  { icon: '❧', label: 'Obsequio',  value: 'Lluvia de Sobres',         sub: 'Una carta con buenos deseos', special: 'obsequio' as const },
 ]
+
+const ENVELOPE_RAIN = Array.from({ length: 14 }, (_, i) => ({
+  id: i,
+  left: 6 + (i * 7.1) % 88,
+  delay: (i * 0.35) % 4.2,
+  dur: 3.2 + (i % 5) * 0.45,
+  size: 18 + (i % 4) * 5,
+  rotate: -18 + (i % 7) * 6,
+}))
+
+function EnvelopeRain({ active }: { active: boolean }) {
+  if (!active) return null
+  return (
+    <div
+      aria-hidden
+      style={{
+        position: 'absolute',
+        inset: 0,
+        overflow: 'hidden',
+        pointerEvents: 'none',
+        zIndex: 0,
+      }}
+    >
+      {ENVELOPE_RAIN.map((e) => (
+        <span
+          key={e.id}
+          className="envelope-fall"
+          style={{
+            position: 'absolute',
+            left: `${e.left}%`,
+            top: '-12%',
+            width: e.size,
+            height: e.size * 0.75,
+            animationDuration: `${e.dur}s`,
+            animationDelay: `${e.delay}s`,
+            transform: `rotate(${e.rotate}deg)`,
+            opacity: 0.55,
+            background: `linear-gradient(145deg, ${GOLD} 0%, ${BRONZE} 100%)`,
+            WebkitMaskImage:
+              "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 18'%3E%3Cpath fill='%23000' d='M2 3h20v14H2z'/%3E%3Cpath fill='%23000' d='M2 3l10 7L22 3'/%3E%3C/svg%3E\")",
+            maskImage:
+              "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 18'%3E%3Cpath fill='%23000' d='M2 3h20v14H2z'/%3E%3Cpath fill='%23000' d='M2 3l10 7L22 3'/%3E%3C/svg%3E\")",
+            WebkitMaskSize: 'contain',
+            maskSize: 'contain',
+            WebkitMaskRepeat: 'no-repeat',
+            maskRepeat: 'no-repeat',
+            WebkitMaskPosition: 'center',
+            maskPosition: 'center',
+          }}
+        />
+      ))}
+    </div>
+  )
+}
 
 function DetailsPage() {
   const { ref, vis } = useReveal(0.1)
+  const { ref: giftRef, vis: giftVis } = useReveal(0.35)
 
   return (
     <div style={{
@@ -698,14 +1694,12 @@ function DetailsPage() {
       padding: 'clamp(60px,10vw,100px) clamp(24px,5vw,48px)',
       position: 'relative', overflow: 'hidden',
     }}>
-      {/* Top radiance */}
       <div style={{
         position: 'absolute', inset: 0, pointerEvents: 'none',
         background: 'radial-gradient(ellipse 90% 50% at 50% 0%, rgba(29,36,59,0.9) 0%, transparent 55%)',
       }} />
 
       <div ref={ref} style={{ position: 'relative', zIndex: 1, maxWidth: 960, margin: '0 auto' }}>
-        {/* Section header */}
         <div style={{
           textAlign: 'center', marginBottom: 52,
           opacity: vis ? 1 : 0, transition: 'opacity 1.4s ease',
@@ -725,61 +1719,73 @@ function DetailsPage() {
           <FloralDivider color={GOLD} />
         </div>
 
-        {/* Details grid */}
         <div style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
           borderTop: `1px solid rgba(179,138,46,0.15)`,
           borderLeft: `1px solid rgba(179,138,46,0.15)`,
         }}>
-          {DETAILS.map((d, i) => (
-            <div key={i} style={{
-              padding: '36px 28px',
-              borderBottom: `1px solid rgba(179,138,46,0.15)`,
-              borderRight:  `1px solid rgba(179,138,46,0.15)`,
-              background: 'rgba(255,255,255,0.018)',
-              position: 'relative',
-              opacity: vis ? 1 : 0,
-              transform: vis ? 'translateY(0)' : 'translateY(28px)',
-              transition: `all 0.9s ease ${i * 0.12}s`,
-            }}>
-              <div style={{
-                position: 'absolute', top: 10, left: 10,
-                width: 14, height: 14,
-                borderTop: `1px solid rgba(179,138,46,0.4)`,
-                borderLeft: `1px solid rgba(179,138,46,0.4)`,
-              }} />
-              <div style={{
-                position: 'absolute', bottom: 10, right: 10,
-                width: 14, height: 14,
-                borderBottom: `1px solid rgba(179,138,46,0.4)`,
-                borderRight:  `1px solid rgba(179,138,46,0.4)`,
-              }} />
-              <p style={{
-                fontFamily: "'EB Garamond', serif",
-                fontSize: 10, letterSpacing: '5px',
-                textTransform: 'uppercase',
-                color: `rgba(179,138,46,0.55)`, margin: '0 0 10px',
-              }}>
-                {d.icon}  {d.label}
-              </p>
-              <p style={{
-                fontFamily: "'Cormorant Garamond', serif",
-                fontSize: 'clamp(18px,2.5vw,24px)',
-                fontWeight: 600, color: IVORY,
-                margin: '0 0 6px', lineHeight: 1.3,
-              }}>
-                {d.value}
-              </p>
-              <p style={{
-                fontFamily: "'EB Garamond', serif",
-                fontStyle: 'italic', fontSize: 14,
-                color: 'rgba(239,227,200,0.45)', margin: 0,
-              }}>
-                {d.sub}
-              </p>
-            </div>
-          ))}
+          {DETAILS.map((d, i) => {
+            const isGift = 'special' in d && d.special === 'obsequio'
+            return (
+              <div
+                key={i}
+                ref={isGift ? giftRef : undefined}
+                style={{
+                  padding: '36px 28px',
+                  borderBottom: `1px solid rgba(179,138,46,0.15)`,
+                  borderRight:  `1px solid rgba(179,138,46,0.15)`,
+                  background: isGift ? 'rgba(179,138,46,0.06)' : 'rgba(255,255,255,0.018)',
+                  position: 'relative',
+                  overflow: 'hidden',
+                  opacity: vis ? 1 : 0,
+                  transform: vis ? 'translateY(0)' : 'translateY(28px)',
+                  transition: `all 0.9s ease ${i * 0.12}s`,
+                }}
+              >
+                {isGift && <EnvelopeRain active={giftVis} />}
+                <div style={{
+                  position: 'absolute', top: 10, left: 10,
+                  width: 14, height: 14,
+                  borderTop: `1px solid rgba(179,138,46,0.4)`,
+                  borderLeft: `1px solid rgba(179,138,46,0.4)`,
+                  zIndex: 1,
+                }} />
+                <div style={{
+                  position: 'absolute', bottom: 10, right: 10,
+                  width: 14, height: 14,
+                  borderBottom: `1px solid rgba(179,138,46,0.4)`,
+                  borderRight:  `1px solid rgba(179,138,46,0.4)`,
+                  zIndex: 1,
+                }} />
+                <div style={{ position: 'relative', zIndex: 1 }}>
+                  <p style={{
+                    fontFamily: "'EB Garamond', serif",
+                    fontSize: 10, letterSpacing: '5px',
+                    textTransform: 'uppercase',
+                    color: `rgba(179,138,46,0.55)`, margin: '0 0 10px',
+                  }}>
+                    {d.icon}  {d.label}
+                  </p>
+                  <p style={{
+                    fontFamily: "'Cormorant Garamond', serif",
+                    fontSize: 'clamp(18px,2.5vw,24px)',
+                    fontWeight: 600, color: IVORY,
+                    margin: '0 0 6px', lineHeight: 1.3,
+                  }}>
+                    {d.value}
+                  </p>
+                  <p style={{
+                    fontFamily: "'EB Garamond', serif",
+                    fontStyle: 'italic', fontSize: 14,
+                    color: 'rgba(239,227,200,0.45)', margin: 0,
+                  }}>
+                    {d.sub}
+                  </p>
+                </div>
+              </div>
+            )
+          })}
         </div>
 
         <div style={{ marginTop: 52, textAlign: 'center' }}>
@@ -790,205 +1796,587 @@ function DetailsPage() {
   )
 }
 
+// ─── Dress Code ────────────────────────────────────────────────────────────
+const LAVENDER = '#A78BFA'
+
+type DressColor = { name: string; hex: string }
+
+const DAMAS_COLORS: DressColor[] = [
+  { name: 'Azul Medianoche', hex: '#0F172A' },
+  { name: 'Azul Real', hex: '#1E2A44' },
+  { name: 'Lavanda', hex: '#A78BFA' },
+]
+
+const CABALLEROS_COLORS: DressColor[] = [
+  { name: 'Azul Marino', hex: '#1E2A44' },
+  { name: 'Negro Formal', hex: '#111827' },
+  { name: 'Medianoche', hex: '#1A1A2E' },
+]
+
+type GlitterBurst = {
+  id: number
+  x: number
+  y: number
+  color: string
+}
+
+function GlitterExplosion({ burst }: { burst: GlitterBurst }) {
+  const sparks = Array.from({ length: 22 }, (_, i) => {
+    const angle = (i / 22) * Math.PI * 2
+    const dist = 36 + (i % 5) * 18
+    return {
+      id: i,
+      dx: Math.cos(angle) * dist,
+      dy: Math.sin(angle) * dist - 8,
+      size: 3 + (i % 4),
+      delay: (i % 5) * 0.025,
+      soft: i % 2 === 0,
+    }
+  })
+
+  return (
+    <div
+      aria-hidden
+      style={{
+        position: 'fixed',
+        left: burst.x,
+        top: burst.y,
+        width: 0,
+        height: 0,
+        zIndex: 9999,
+        pointerEvents: 'none',
+      }}
+    >
+      {/* Soft glow flash */}
+      <span
+        className="glitter-flash"
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width: 70,
+          height: 70,
+          marginLeft: -35,
+          marginTop: -35,
+          borderRadius: '50%',
+          background: `radial-gradient(circle, ${burst.color}cc 0%, transparent 70%)`,
+        }}
+      />
+      {sparks.map((s) => (
+        <span
+          key={s.id}
+          className="glitter-spark"
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            width: s.size,
+            height: s.size,
+            marginLeft: -s.size / 2,
+            marginTop: -s.size / 2,
+            borderRadius: s.soft ? '50%' : '1px',
+            background: s.soft ? IVORY : burst.color,
+            boxShadow: `0 0 8px ${burst.color}, 0 0 2px ${IVORY}`,
+            animationDelay: `${s.delay}s`,
+            // CSS custom props for burst direction
+            ...({
+              '--gx': `${s.dx}px`,
+              '--gy': `${s.dy}px`,
+            } as CSSProperties),
+          }}
+        />
+      ))}
+    </div>
+  )
+}
+
+function DressColorSwatch({
+  color,
+  accent,
+  onPick,
+}: {
+  color: DressColor
+  accent: string
+  onPick: (e: MouseEvent<HTMLButtonElement>, color: DressColor) => void
+}) {
+  const [lit, setLit] = useState(false)
+
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        setLit(true)
+        onPick(e, color)
+        window.setTimeout(() => setLit(false), 700)
+      }}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 12,
+        width: '100%',
+        padding: '8px 4px',
+        background: 'transparent',
+        border: 'none',
+        cursor: 'pointer',
+        textAlign: 'left',
+        color: 'inherit',
+      }}
+    >
+      <span
+        style={{
+          width: 36,
+          height: 36,
+          flexShrink: 0,
+          background: color.hex,
+          border: `1px solid ${accent}`,
+          boxShadow: lit
+            ? `0 0 0 2px ${accent}, 0 0 22px ${accent}, 0 0 40px ${GOLD}`
+            : `inset 0 0 0 1px rgba(255,255,255,0.08), 0 4px 12px rgba(0,0,0,0.35)`,
+          transform: lit ? 'scale(1.12)' : 'scale(1)',
+          transition: 'box-shadow 0.25s ease, transform 0.25s ease',
+        }}
+      />
+      <span
+        style={{
+          display: 'block',
+          fontFamily: "'Cormorant Garamond', serif",
+          fontSize: 15,
+          color: lit ? accent : IVORY,
+          lineHeight: 1.2,
+          transition: 'color 0.25s ease',
+        }}
+      >
+        {color.name}
+      </span>
+    </button>
+  )
+}
+
+function DressCodeCard({
+  title,
+  accent,
+  iconSrc,
+  colors,
+  onPick,
+}: {
+  title: string
+  accent: string
+  iconSrc: string
+  colors: DressColor[]
+  onPick: (e: MouseEvent<HTMLButtonElement>, color: DressColor) => void
+}) {
+  return (
+    <div
+      style={{
+        border: `1px solid ${accent}55`,
+        background: 'rgba(8,12,24,0.55)',
+        padding: '28px 22px 24px',
+        position: 'relative',
+        overflow: 'hidden',
+      }}
+    >
+      <div
+        style={{
+          position: 'absolute',
+          inset: 8,
+          border: `1px solid ${accent}22`,
+          pointerEvents: 'none',
+        }}
+      />
+      <div style={{ position: 'relative', textAlign: 'center' }}>
+        <GoldSvgIcon
+          src={iconSrc}
+          size={72}
+          opacity={0.9}
+          style={{
+            margin: '0 auto 14px',
+            background: `linear-gradient(145deg, ${accent} 0%, ${GOLD} 100%)`,
+          }}
+        />
+        <p
+          style={{
+            fontFamily: "'EB Garamond', serif",
+            fontSize: 12,
+            letterSpacing: '5px',
+            textTransform: 'uppercase',
+            color: accent,
+            margin: '0 0 18px',
+          }}
+        >
+          {title}
+        </p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {colors.map((c) => (
+            <DressColorSwatch key={c.hex} color={c} accent={accent} onPick={onPick} />
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function DressCodePage() {
+  const { ref, vis } = useReveal(0.15)
+  const [bursts, setBursts] = useState<GlitterBurst[]>([])
+  const burstId = useRef(0)
+
+  const handlePick = (e: MouseEvent<HTMLButtonElement>, color: DressColor) => {
+    const id = ++burstId.current
+    const sparkle =
+      color.hex === '#A78BFA' ? LAVENDER : GOLD
+    setBursts((prev) => [
+      ...prev,
+      { id, x: e.clientX, y: e.clientY, color: sparkle },
+    ])
+    window.setTimeout(() => {
+      setBursts((prev) => prev.filter((b) => b.id !== id))
+    }, 1000)
+  }
+
+  return (
+    <section
+      style={{
+        position: 'relative',
+        background: '#080e1c',
+        padding: 'clamp(48px, 8vw, 80px) clamp(18px, 4vw, 40px)',
+        overflow: 'hidden',
+      }}
+    >
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          background:
+            'radial-gradient(ellipse 70% 50% at 50% 0%, rgba(167,139,250,0.08) 0%, transparent 55%), radial-gradient(ellipse 60% 40% at 80% 80%, rgba(179,138,46,0.1) 0%, transparent 50%)',
+        }}
+      />
+
+      {bursts.map((b) => (
+        <GlitterExplosion key={b.id} burst={b} />
+      ))}
+
+      <div
+        ref={ref}
+        style={{
+          position: 'relative',
+          zIndex: 1,
+          maxWidth: 820,
+          margin: '0 auto',
+          opacity: vis ? 1 : 0,
+          transform: vis ? 'translateY(0)' : 'translateY(24px)',
+          transition: 'all 1.1s cubic-bezier(0.16,1,0.3,1)',
+        }}
+      >
+        <div style={{ textAlign: 'center', marginBottom: 36 }}>
+          <p
+            style={{
+              fontFamily: "'Great Vibes', cursive",
+              fontSize: 'clamp(36px, 6vw, 48px)',
+              color: GOLD,
+              margin: '0 0 10px',
+            }}
+          >
+            Código de vestir
+          </p>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 12,
+              marginBottom: 14,
+            }}
+          >
+            <span style={{ width: 48, height: 1, background: `${GOLD}66` }} />
+            <span style={{ color: GOLD, fontSize: 12 }}>✦</span>
+            <span style={{ width: 48, height: 1, background: `${GOLD}66` }} />
+          </div>
+          <p
+            style={{
+              fontFamily: "'EB Garamond', serif",
+              fontStyle: 'italic',
+              fontSize: 14,
+              color: 'rgba(239,227,200,0.65)',
+              margin: '0 auto',
+              maxWidth: 420,
+              lineHeight: 1.55,
+            }}
+          >
+            Tonos elegantes y sobrios. No se admiten vestidos ni colores brillantes.
+          </p>
+        </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+            gap: 20,
+          }}
+        >
+          <DressCodeCard
+            title="Damas"
+            accent={LAVENDER}
+            iconSrc="/girl-with-butterflies-svgrepo-com.svg"
+            colors={DAMAS_COLORS}
+            onPick={handlePick}
+          />
+          <DressCodeCard
+            title="Caballeros"
+            accent={GOLD}
+            iconSrc="/boy-svgrepo-com.svg"
+            colors={CABALLEROS_COLORS}
+            onPick={handlePick}
+          />
+        </div>
+
+        <p
+          style={{
+            textAlign: 'center',
+            marginTop: 22,
+            fontFamily: "'EB Garamond', serif",
+            fontSize: 12,
+            letterSpacing: '1px',
+            color: 'rgba(239,227,200,0.4)',
+          }}
+        >
+          Toque un color para verlo brillar
+        </p>
+      </div>
+    </section>
+  )
+}
+
 // ─── Scene 5: Grandfather Clock Countdown ─────────────────────────────────
 function CountdownPage() {
   const { ref, vis } = useReveal(0.18)
   const t = useCountdown()
 
-  const minAngle = (t.m / 60) * 360 - 90
-  const hrAngle  = ((t.h % 12) / 12) * 360 - 90
+  const units = [
+    { v: t.d, l: 'Días' },
+    { v: t.h, l: 'Horas' },
+    { v: t.m, l: 'Minutos' },
+    { v: t.s, l: 'Segundos' },
+  ]
 
   return (
-    <div style={{
-      background: IVORY,
-      minHeight: '100vh',
-      display: 'flex', flexDirection: 'column',
-      alignItems: 'center', justifyContent: 'center',
-      padding: '80px 32px',
-      position: 'relative', overflow: 'hidden',
-    }}>
-      <div style={{
-        position: 'absolute', inset: 0, pointerEvents: 'none',
-        boxShadow: 'inset 0 0 100px rgba(20,8,2,0.5)',
-      }} />
+    <div
+      style={{
+        background: '#05070e',
+        minHeight: '100vh',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 'clamp(56px, 8vw, 90px) clamp(20px, 4vw, 40px)',
+        position: 'relative',
+        overflow: 'hidden',
+      }}
+    >
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          background: `
+            radial-gradient(ellipse 55% 45% at 50% 38%, rgba(179,138,46,0.18) 0%, transparent 62%),
+            radial-gradient(ellipse 80% 60% at 50% 100%, rgba(20,10,2,0.85) 0%, transparent 55%),
+            linear-gradient(180deg, #03050a 0%, #0a1020 50%, #05070e 100%)
+          `,
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          boxShadow: 'inset 0 0 120px rgba(0,0,0,0.75)',
+        }}
+      />
 
-      <div ref={ref} style={{
-        position: 'relative', zIndex: 1,
-        opacity: vis ? 1 : 0, transition: 'opacity 1.5s ease',
-        textAlign: 'center', width: '100%', maxWidth: 560,
-      }}>
-        <p style={{
-          fontFamily: "'EB Garamond', serif",
-          fontSize: 11, letterSpacing: '6px',
-          textTransform: 'uppercase', color: BRONZE, marginBottom: 8,
-        }}>
+      <div
+        ref={ref}
+        style={{
+          position: 'relative',
+          zIndex: 1,
+          opacity: vis ? 1 : 0,
+          transition: 'opacity 1.5s ease',
+          textAlign: 'center',
+          width: '100%',
+          maxWidth: 560,
+        }}
+      >
+        <p
+          style={{
+            fontFamily: "'EB Garamond', serif",
+            fontSize: 11,
+            letterSpacing: '6px',
+            textTransform: 'uppercase',
+            color: GOLD,
+            opacity: 0.7,
+            marginBottom: 8,
+          }}
+        >
           El Tiempo que Queda
         </p>
-        <p style={{
-          fontFamily: "'Great Vibes', cursive",
-          fontSize: 'clamp(36px,6vw,48px)',
-          color: GOLD, margin: '0 0 36px',
-        }}>
+        <p
+          style={{
+            fontFamily: "'Great Vibes', cursive",
+            fontSize: 'clamp(36px, 6vw, 48px)',
+            color: IVORY,
+            margin: '0 0 28px',
+          }}
+        >
           La Cuenta Regresiva
         </p>
 
-        {/* Clock SVG */}
-        <div style={{ position: 'relative', display: 'inline-block', width: '100%', maxWidth: 340 }}>
-          <svg viewBox="0 0 340 540" width="100%" preserveAspectRatio="xMidYMid meet">
-            <defs>
-              <linearGradient id="wood" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%"   stopColor="#2e1606" />
-                <stop offset="30%"  stopColor="#4d2510" />
-                <stop offset="65%"  stopColor="#6b3618" />
-                <stop offset="100%" stopColor="#2e1606" />
-              </linearGradient>
-              <radialGradient id="dialFace" cx="50%" cy="45%" r="55%">
-                <stop offset="0%"   stopColor="#f8edd5" />
-                <stop offset="100%" stopColor="#d5c09a" />
-              </radialGradient>
-              <filter id="cShadow">
-                <feDropShadow dx="3" dy="10" stdDeviation="14" floodColor="#000" floodOpacity="0.55" />
-              </filter>
-            </defs>
-
-            {/* Base */}
-            <rect x="50"  y="468" width="240" height="58" rx="4" fill="url(#wood)" filter="url(#cShadow)" />
-            <rect x="44"  y="462" width="252" height="12" rx="3" fill="#5a2e12" />
-
-            {/* Column legs */}
-            <rect x="58"  y="368" width="28" height="106" fill="#3a1a08" />
-            <rect x="254" y="368" width="28" height="106" fill="#3a1a08" />
-
-            {/* Main case */}
-            <rect x="54"  y="200" width="232" height="178" rx="4" fill="url(#wood)" />
-
-            {/* Side columns on main case */}
-            <rect x="58"  y="204" width="14" height="170" rx="2" fill="#3a1a08" />
-            <rect x="268" y="204" width="14" height="170" rx="2" fill="#3a1a08" />
-
-            {/* Arch crown */}
-            <path d="M44 200 Q170 148 296 200 L296 215 L44 215 Z" fill="#4d2510" />
-            <path d="M66 185 Q170 136 274 185 L274 200 L66 200 Z" fill="#5a2e12" />
-
-            {/* Crown finials */}
-            <ellipse cx="170" cy="128" rx="10" ry="20" fill="#4d2510" />
-            <circle  cx="170" cy="122" r="8"  fill="#5a2e12" />
-            <circle  cx="170" cy="116" r="5"  fill="#4d2510" />
-            <circle  cx="72"  cy="182" r="8"  fill="#4d2510" />
-            <circle  cx="268" cy="182" r="8"  fill="#4d2510" />
-
-            {/* Gold moulding strips */}
-            <rect x="54" y="370" width="232" height="3" fill={GOLD} opacity="0.5" />
-            <rect x="54" y="200" width="232" height="2" fill={GOLD} opacity="0.5" />
-            <rect x="44" y="215" width="252" height="1.5" fill={GOLD} opacity="0.35" />
-
-            {/* Clock glass window */}
-            <rect x="78" y="218" width="184" height="152" rx="3" fill="#0f0a04" />
-
-            {/* Clock face disc */}
-            <ellipse cx="170" cy="294" rx="80" ry="78" fill="url(#dialFace)" stroke={GOLD} strokeWidth="2.5" />
-            <ellipse cx="170" cy="294" rx="73" ry="71" fill="none" stroke={GOLD} strokeWidth="0.8" opacity="0.45" />
-
-            {/* Hour indices */}
-            {Array.from({ length: 12 }, (_, i) => {
-              const a  = (i / 12) * Math.PI * 2 - Math.PI / 2
-              const x1 = 170 + Math.cos(a) * 66
-              const y1 = 294 + Math.sin(a) * 64
-              const x2 = 170 + Math.cos(a) * 74
-              const y2 = 294 + Math.sin(a) * 72
-              const tx = 170 + Math.cos(a) * 55
-              const ty = 294 + Math.sin(a) * 54
-              const nums = ['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI']
-              return (
-                <g key={i}>
-                  <line x1={x1} y1={y1} x2={x2} y2={y2}
-                    stroke={BRONZE} strokeWidth={i % 3 === 0 ? 2 : 1.2} />
-                  {i % 3 === 0 && (
-                    <text x={tx} y={ty + 4} textAnchor="middle" dominantBaseline="middle"
-                      fontFamily="Cormorant Garamond,serif" fontSize="10"
-                      fill={BRONZE} fontWeight="600">
-                      {nums[i]}
-                    </text>
-                  )}
-                </g>
-              )
-            })}
-
-            {/* Minute hand */}
-            <line
-              x1="170" y1="294"
-              x2={170 + Math.cos((minAngle * Math.PI) / 180) * 60}
-              y2={294 + Math.sin((minAngle * Math.PI) / 180) * 58}
-              stroke={INK} strokeWidth="2" strokeLinecap="round"
+        <div
+          className="pocket-watch-stage"
+          style={{
+            position: 'relative',
+            display: 'inline-block',
+            width: 'min(320px, 78vw)',
+            marginBottom: 36,
+          }}
+        >
+          <div
+            aria-hidden
+            style={{
+              position: 'absolute',
+              inset: '8% 6% 4%',
+              borderRadius: '50%',
+              background:
+                'radial-gradient(circle, rgba(240,208,96,0.35) 0%, rgba(179,138,46,0.12) 45%, transparent 70%)',
+              filter: 'blur(18px)',
+              animation: 'watch-halo 4.5s ease-in-out infinite',
+              zIndex: 0,
+            }}
+          />
+          <div
+            aria-hidden
+            style={{
+              position: 'absolute',
+              left: '18%',
+              right: '18%',
+              bottom: '2%',
+              height: '10%',
+              borderRadius: '50%',
+              background:
+                'radial-gradient(ellipse, rgba(0,0,0,0.75) 0%, transparent 70%)',
+              filter: 'blur(8px)',
+              zIndex: 0,
+            }}
+          />
+          <div style={{ position: 'relative', zIndex: 1 }}>
+            <Image
+              src="/pocket-watch.png"
+              alt="Reloj de bolsillo antiguo"
+              width={640}
+              height={640}
+              priority
+              style={{
+                width: '100%',
+                height: 'auto',
+                display: 'block',
+                filter:
+                  'drop-shadow(0 18px 28px rgba(0,0,0,0.75)) drop-shadow(0 0 24px rgba(179,138,46,0.28))',
+              }}
             />
-            {/* Hour hand */}
-            <line
-              x1="170" y1="294"
-              x2={170 + Math.cos((hrAngle * Math.PI) / 180) * 42}
-              y2={294 + Math.sin((hrAngle * Math.PI) / 180) * 41}
-              stroke={INK} strokeWidth="3.2" strokeLinecap="round"
+            <div
+              aria-hidden
+              className="watch-glint"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                pointerEvents: 'none',
+                background:
+                  'linear-gradient(115deg, transparent 35%, rgba(255,245,210,0.22) 48%, rgba(255,255,255,0.35) 50%, rgba(255,245,210,0.18) 52%, transparent 65%)',
+                mixBlendMode: 'soft-light',
+                WebkitMaskImage:
+                  'radial-gradient(circle at 50% 52%, black 0%, black 42%, transparent 58%)',
+                maskImage:
+                  'radial-gradient(circle at 50% 52%, black 0%, black 42%, transparent 58%)',
+              }}
             />
-            {/* Center cap */}
-            <circle cx="170" cy="294" r="5" fill={GOLD} />
-            <circle cx="170" cy="294" r="2.2" fill={INK} />
-
-            {/* Trunk waist moulding */}
-            <rect x="96" y="362" width="148" height="14" rx="2" fill="#4d2510" />
-            <rect x="88" y="357" width="164" height="10" rx="2" fill="#5a2e12" />
-
-            {/* Pendulum window */}
-            <rect x="112" y="388" width="116" height="72" rx="2" fill="#080502" />
-            <rect x="112" y="388" width="116" height="72" rx="2" fill="none" stroke={GOLD} strokeWidth="0.8" opacity="0.4" />
-
-            {/* Pendulum */}
-            <g style={{
-              transformOrigin: '170px 392px',
-              animation: 'pendulum 1.8s ease-in-out infinite',
-            }}>
-              <line x1="170" y1="392" x2="170" y2="440" stroke={BRONZE} strokeWidth="1.4" />
-              <ellipse cx="170" cy="450" rx="20" ry="14" fill="none" stroke={GOLD} strokeWidth="1.4" />
-              <ellipse cx="170" cy="450" rx="14" ry="10" fill={`rgba(179,138,46,0.18)`} stroke={GOLD} strokeWidth="0.8" />
-              <text x="170" y="454" textAnchor="middle"
-                fontFamily="Cormorant Garamond,serif" fontSize="8" fill={GOLD} opacity="0.9">✦</text>
-            </g>
-          </svg>
+          </div>
         </div>
 
-        {/* Countdown digits — engraved brass style */}
-        <div style={{
-          display: 'flex', justifyContent: 'center',
-          border: `1px solid rgba(124,90,39,0.35)`,
-          background: 'rgba(20,10,2,0.06)',
-          marginTop: 8,
-        }}>
-          {[
-            { v: t.d, l: 'Días' },
-            { v: t.h, l: 'Horas' },
-            { v: t.m, l: 'Min' },
-            { v: t.s, l: 'Seg' },
-          ].map((item, i) => (
-            <div key={i} style={{
-              padding: '18px clamp(12px,3vw,24px)',
-              borderLeft: i > 0 ? `1px solid rgba(124,90,39,0.25)` : undefined,
-              flex: 1, textAlign: 'center',
-            }}>
-              <div style={{
-                fontFamily: "'Cormorant Garamond', serif",
-                fontSize: 'clamp(36px,6vw,52px)',
-                fontWeight: 700, color: INK,
-                lineHeight: 1, letterSpacing: '-1px',
-              }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, 1fr)',
+            gap: 10,
+            maxWidth: 480,
+            margin: '0 auto',
+          }}
+        >
+          {units.map((item, i) => (
+            <div
+              key={item.l}
+              style={{
+                position: 'relative',
+                padding: '16px 6px 14px',
+                background:
+                  'linear-gradient(165deg, #2a1c0c 0%, #1a1108 40%, #0e0a05 100%)',
+                border: '1px solid rgba(179,138,46,0.45)',
+                boxShadow:
+                  '0 8px 20px rgba(0,0,0,0.55), inset 0 1px 0 rgba(240,208,96,0.18), inset 0 -2px 8px rgba(0,0,0,0.45)',
+                opacity: vis ? 1 : 0,
+                transform: vis ? 'translateY(0)' : 'translateY(16px)',
+                transition: `all 0.8s ease ${0.15 + i * 0.08}s`,
+              }}
+            >
+              {[0, 1, 2, 3].map((c) => (
+                <span
+                  key={c}
+                  style={{
+                    position: 'absolute',
+                    width: 8,
+                    height: 8,
+                    top: c < 2 ? 4 : undefined,
+                    bottom: c >= 2 ? 4 : undefined,
+                    left: c % 2 === 0 ? 4 : undefined,
+                    right: c % 2 === 1 ? 4 : undefined,
+                    borderTop: c < 2 ? `1px solid ${GOLD}` : undefined,
+                    borderBottom: c >= 2 ? `1px solid ${GOLD}` : undefined,
+                    borderLeft: c % 2 === 0 ? `1px solid ${GOLD}` : undefined,
+                    borderRight: c % 2 === 1 ? `1px solid ${GOLD}` : undefined,
+                    opacity: 0.55,
+                  }}
+                />
+              ))}
+              <div
+                style={{
+                  fontFamily: "'Cormorant Garamond', serif",
+                  fontSize: 'clamp(28px, 5.5vw, 40px)',
+                  fontWeight: 600,
+                  color: IVORY,
+                  lineHeight: 1,
+                  letterSpacing: '1px',
+                  textShadow: '0 0 18px rgba(179,138,46,0.35)',
+                }}
+              >
                 {String(item.v).padStart(2, '0')}
               </div>
-              <div style={{
-                fontFamily: "'EB Garamond', serif",
-                fontSize: 10, letterSpacing: '3px',
-                textTransform: 'uppercase', color: BRONZE, marginTop: 5,
-              }}>
+              <div
+                style={{
+                  fontFamily: "'EB Garamond', serif",
+                  fontSize: 9,
+                  letterSpacing: '2.5px',
+                  textTransform: 'uppercase',
+                  color: GOLD,
+                  marginTop: 8,
+                  opacity: 0.8,
+                }}
+              >
                 {item.l}
               </div>
             </div>
           ))}
+        </div>
+
+        <div style={{ marginTop: 28, textAlign: 'center', opacity: 0.55 }}>
+          <FloralDivider color={GOLD} />
         </div>
       </div>
     </div>
@@ -1000,201 +2388,196 @@ function MapPage() {
   const { ref, vis } = useReveal(0.12)
 
   return (
-    <div style={{
-      background: '#d6c398',
-      minHeight: '100vh',
-      display: 'flex', flexDirection: 'column',
-      alignItems: 'center', justifyContent: 'center',
-      padding: '80px clamp(24px,5vw,48px)',
-      position: 'relative', overflow: 'hidden',
-    }}>
-      <div style={{
-        position: 'absolute', inset: 0, pointerEvents: 'none',
-        boxShadow: 'inset 0 0 110px rgba(14,6,1,0.52)',
-      }} />
-      {/* Paper grain */}
-      <div style={{
-        position: 'absolute', inset: 0, pointerEvents: 'none',
-        backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E")`,
-      }} />
+    <div
+      style={{
+        background: '#05070e',
+        minHeight: '100vh',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 'clamp(56px, 8vw, 90px) clamp(18px, 4vw, 40px)',
+        position: 'relative',
+        overflow: 'hidden',
+      }}
+    >
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          background: `
+            radial-gradient(ellipse 70% 50% at 50% 42%, rgba(179,138,46,0.14) 0%, transparent 60%),
+            radial-gradient(ellipse 90% 55% at 50% 100%, rgba(20,10,2,0.9) 0%, transparent 50%),
+            linear-gradient(180deg, #03050a 0%, #0c1220 55%, #05070e 100%)
+          `,
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          boxShadow: 'inset 0 0 120px rgba(0,0,0,0.8)',
+        }}
+      />
 
-      <div ref={ref} style={{
-        position: 'relative', zIndex: 1,
-        opacity: vis ? 1 : 0, transition: 'opacity 1.5s ease',
-        textAlign: 'center', maxWidth: 700, width: '100%',
-      }}>
-        <p style={{
-          fontFamily: "'EB Garamond', serif",
-          fontSize: 11, letterSpacing: '6px',
-          textTransform: 'uppercase', color: BRONZE, marginBottom: 8,
-        }}>
+      <div
+        ref={ref}
+        style={{
+          position: 'relative',
+          zIndex: 1,
+          opacity: vis ? 1 : 0,
+          transition: 'opacity 1.5s ease',
+          textAlign: 'center',
+          maxWidth: 760,
+          width: '100%',
+        }}
+      >
+        <p
+          style={{
+            fontFamily: "'EB Garamond', serif",
+            fontSize: 11,
+            letterSpacing: '6px',
+            textTransform: 'uppercase',
+            color: GOLD,
+            opacity: 0.7,
+            marginBottom: 8,
+          }}
+        >
           El Lugar de Reunión
         </p>
-        <p style={{
-          fontFamily: "'Great Vibes', cursive",
-          fontSize: 'clamp(36px,6vw,48px)',
-          color: GOLD, margin: '0 0 32px',
-        }}>
+        <p
+          style={{
+            fontFamily: "'Great Vibes', cursive",
+            fontSize: 'clamp(36px, 6vw, 48px)',
+            color: IVORY,
+            margin: '0 0 28px',
+          }}
+        >
           La Ubicación
         </p>
 
-        {/* Antique map */}
-        <div style={{ width: '100%', boxShadow: '0 6px 32px rgba(0,0,0,0.4)' }}>
-          <AntiqueMap />
-        </div>
-
-        <div style={{ marginTop: 28 }}>
-          <p style={{
-            fontFamily: "'Cormorant Garamond', serif",
-            fontSize: 'clamp(18px,3vw,24px)',
-            color: INK, margin: '0 0 4px',
-          }}>
-            Salón Imperial Crystal
-          </p>
-          <p style={{
-            fontFamily: "'EB Garamond', serif",
-            fontStyle: 'italic', fontSize: 15,
-            color: BRONZE, marginBottom: 28,
-          }}>
-            Carrera 45 · Bogotá, Colombia
-          </p>
-
-          {/* Engraved brass button */}
-          <a
-            href={`https://maps.google.com/?q=Bogotá+Colombia`}
-            target="_blank"
-            rel="noopener noreferrer"
+        <div
+          className="antique-map-stage"
+          style={{
+            position: 'relative',
+            width: '100%',
+            maxWidth: 680,
+            margin: '0 auto 28px',
+          }}
+        >
+          {/* Warm parchment glow */}
+          <div
+            aria-hidden
             style={{
-              display: 'inline-block',
-              padding: '11px 40px',
-              background: `linear-gradient(180deg, #cc9e3e 0%, ${GOLD} 42%, ${BRONZE} 100%)`,
-              color: NAVY,
-              fontFamily: "'Cormorant Garamond', serif",
-              fontSize: 13, fontWeight: 700,
-              letterSpacing: '5px', textTransform: 'uppercase',
-              textDecoration: 'none',
-              border: `1px solid ${BRONZE}`,
-              boxShadow: `0 3px 0 #3d2208, 0 6px 16px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.22)`,
-              cursor: 'pointer',
+              position: 'absolute',
+              inset: '6% 4% 8%',
+              background:
+                'radial-gradient(ellipse at center, rgba(214,180,110,0.28) 0%, rgba(179,138,46,0.1) 45%, transparent 72%)',
+              filter: 'blur(22px)',
+              animation: 'map-glow 5s ease-in-out infinite',
+              zIndex: 0,
             }}
-          >
-            Ver Ubicación
-          </a>
+          />
+          {/* Soft ground shadow */}
+          <div
+            aria-hidden
+            style={{
+              position: 'absolute',
+              left: '10%',
+              right: '10%',
+              bottom: '0%',
+              height: '12%',
+              borderRadius: '50%',
+              background:
+                'radial-gradient(ellipse, rgba(0,0,0,0.7) 0%, transparent 70%)',
+              filter: 'blur(10px)',
+              zIndex: 0,
+            }}
+          />
+
+          <div style={{ position: 'relative', zIndex: 1 }}>
+            <Image
+              src="/antique-map.png"
+              alt="Mapa antiguo del lugar de celebración"
+              width={1200}
+              height={800}
+              style={{
+                width: '100%',
+                height: 'auto',
+                display: 'block',
+                filter:
+                  'drop-shadow(0 22px 36px rgba(0,0,0,0.75)) drop-shadow(0 0 28px rgba(179,138,46,0.22))',
+              }}
+            />
+            {/* Subtle candle glint over parchment */}
+            <div
+              aria-hidden
+              className="map-glint"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                pointerEvents: 'none',
+                background:
+                  'linear-gradient(105deg, transparent 30%, rgba(255,236,190,0.12) 46%, rgba(255,255,255,0.2) 50%, rgba(255,236,190,0.1) 54%, transparent 70%)',
+                mixBlendMode: 'soft-light',
+                WebkitMaskImage:
+                  'radial-gradient(ellipse at 50% 50%, black 20%, black 55%, transparent 78%)',
+                maskImage:
+                  'radial-gradient(ellipse at 50% 50%, black 20%, black 55%, transparent 78%)',
+              }}
+            />
+          </div>
         </div>
+
+        <p
+          style={{
+            fontFamily: "'Cormorant Garamond', serif",
+            fontSize: 'clamp(18px, 3vw, 24px)',
+            color: IVORY,
+            margin: '0 0 4px',
+          }}
+        >
+          Parque San Antonio
+        </p>
+        <p
+          style={{
+            fontFamily: "'EB Garamond', serif",
+            fontStyle: 'italic',
+            fontSize: 15,
+            color: 'rgba(239,227,200,0.55)',
+            marginBottom: 28,
+          }}
+        >
+          Recogida · 12 de septiembre · 7:00 p.m.
+        </p>
+
+        <a
+          href={MAPS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: 'inline-block',
+            padding: '11px 40px',
+            background: `linear-gradient(180deg, #cc9e3e 0%, ${GOLD} 42%, ${BRONZE} 100%)`,
+            color: NAVY,
+            fontFamily: "'Cormorant Garamond', serif",
+            fontSize: 13,
+            fontWeight: 700,
+            letterSpacing: '5px',
+            textTransform: 'uppercase',
+            textDecoration: 'none',
+            border: `1px solid ${BRONZE}`,
+            boxShadow:
+              '0 3px 0 #3d2208, 0 6px 16px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.22)',
+            cursor: 'pointer',
+          }}
+        >
+          Ver Ubicación
+        </a>
       </div>
     </div>
-  )
-}
-
-function AntiqueMap() {
-  return (
-    <svg viewBox="0 0 600 360" width="100%" preserveAspectRatio="xMidYMid meet"
-      style={{
-        border: `2px solid ${BRONZE}`,
-        display: 'block',
-        background: '#e8d5aa',
-      }}
-    >
-      <defs>
-        <pattern id="mapGrid" width="36" height="36" patternUnits="userSpaceOnUse">
-          <path d="M 36 0 L 0 0 0 36" fill="none"
-            stroke="rgba(100,65,20,0.12)" strokeWidth="0.5" />
-        </pattern>
-        <filter id="mapInk">
-          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="noise" />
-          <feColorMatrix type="saturate" values="0" in="noise" result="gray" />
-          <feBlend in="SourceGraphic" in2="gray" mode="multiply" />
-        </filter>
-      </defs>
-
-      {/* Background */}
-      <rect width="600" height="360" fill="#e2c987" />
-      <rect width="600" height="360" fill="url(#mapGrid)" />
-
-      {/* Frame borders */}
-      <rect x="7"  y="7"  width="586" height="346" fill="none" stroke={BRONZE} strokeWidth="1.2" />
-      <rect x="13" y="13" width="574" height="334" fill="none" stroke={GOLD}   strokeWidth="0.5" opacity="0.6" />
-
-      {/* Corner ornaments */}
-      {[[10,10],[590,10],[10,350],[590,350]].map(([cx,cy],i) => (
-        <g key={i} transform={`translate(${cx},${cy})`}>
-          <circle r="5" fill={BRONZE} />
-          <circle r="2.5" fill={GOLD} />
-        </g>
-      ))}
-
-      {/* Streets */}
-      <line x1="0"   y1="180" x2="600" y2="180" stroke={BRONZE} strokeWidth="1.8" opacity="0.45" />
-      <line x1="300" y1="0"   x2="300" y2="360" stroke={BRONZE} strokeWidth="1.8" opacity="0.45" />
-      <line x1="0"   y1="110" x2="600" y2="110" stroke="rgba(100,65,20,0.25)" strokeWidth="1" />
-      <line x1="0"   y1="250" x2="600" y2="250" stroke="rgba(100,65,20,0.25)" strokeWidth="1" />
-      <line x1="180" y1="0"   x2="180" y2="360" stroke="rgba(100,65,20,0.25)" strokeWidth="1" />
-      <line x1="420" y1="0"   x2="420" y2="360" stroke="rgba(100,65,20,0.25)" strokeWidth="1" />
-      <line x1="0"   y1="360" x2="320" y2="60"  stroke="rgba(100,65,20,0.3)"  strokeWidth="1.3" />
-      <line x1="320" y1="60"  x2="600" y2="290" stroke="rgba(100,65,20,0.3)"  strokeWidth="1.3" />
-
-      {/* Street labels */}
-      <text x="92"  y="177" fontFamily="Cormorant Garamond,serif" fontSize="8"
-        fill={BRONZE} opacity="0.7" letterSpacing="1">Calle Principal</text>
-      <text x="304" y="88"  fontFamily="Cormorant Garamond,serif" fontSize="8"
-        fill={BRONZE} opacity="0.7" letterSpacing="1"
-        transform="rotate(90,304,88)">Carrera 45</text>
-
-      {/* Golden route */}
-      <path d="M 80 330 Q 180 280 280 180 Q 360 120 420 108"
-        fill="none" stroke={GOLD} strokeWidth="2.8" strokeDasharray="9,5" opacity="0.9" />
-      {/* Route start dot */}
-      <circle cx="80" cy="330" r="5" fill={GOLD} opacity="0.8" />
-      <text x="86" y="343" fontFamily="EB Garamond,serif" fontStyle="italic"
-        fontSize="9" fill={BRONZE} opacity="0.7">Inicio</text>
-
-      {/* Venue marker */}
-      <g transform="translate(420,108)">
-        <line x1="0" y1="0" x2="0" y2="-32" stroke={GOLD} strokeWidth="1.5" />
-        <circle cy="-32" r="13" fill={NAVY} stroke={GOLD} strokeWidth="1.5" />
-        <text x="0" y="-28" textAnchor="middle" fontSize="9" fill={GOLD}>✦</text>
-        <rect x="-52" y="-70" width="104" height="26" rx="1"
-          fill="rgba(239,227,200,0.92)" stroke={GOLD} strokeWidth="0.8" />
-        <text x="0" y="-53" textAnchor="middle"
-          fontFamily="Cormorant Garamond,serif" fontSize="8.5" fill={INK}>Salón Imperial</text>
-        <text x="0" y="-44" textAnchor="middle"
-          fontFamily="Cormorant Garamond,serif" fontSize="7" fill={BRONZE} opacity="0.8">Crystal · Bogotá</text>
-      </g>
-
-      {/* Compass rose */}
-      <g transform="translate(534,62)">
-        <circle r="32" fill="rgba(238,220,170,0.85)" stroke={BRONZE} strokeWidth="1.2" />
-        <circle r="22" fill="none" stroke={BRONZE} strokeWidth="0.5" opacity="0.5" />
-        <circle r="5"  fill={GOLD} />
-        {/* Cardinal arrows */}
-        <path d="M0,-30 L-5,-12 L0,-8 L5,-12Z"    fill={NAVY}   />
-        <path d="M0,30  L-4,12  L0,8  L4,12Z"    fill={BRONZE} />
-        <path d="M-30,0 L-12,-4 L-8,0 L-12,4Z"   fill={BRONZE} />
-        <path d="M30,0  L12,-4  L8,0  L12,4Z"    fill={BRONZE} />
-        <text x="0"   y="-15" textAnchor="middle"
-          fontFamily="Cormorant Garamond,serif" fontSize="10" fill={GOLD} fontWeight="700">N</text>
-        <text x="0"   y="28"  textAnchor="middle"
-          fontFamily="Cormorant Garamond,serif" fontSize="9"  fill={BRONZE}>S</text>
-        <text x="-20" y="3.5" textAnchor="middle"
-          fontFamily="Cormorant Garamond,serif" fontSize="9"  fill={BRONZE}>O</text>
-        <text x="20"  y="3.5" textAnchor="middle"
-          fontFamily="Cormorant Garamond,serif" fontSize="9"  fill={BRONZE}>E</text>
-      </g>
-
-      {/* Scale bar */}
-      <g transform="translate(28,340)">
-        <line x1="0" y1="0" x2="72" y2="0" stroke={BRONZE} strokeWidth="1" />
-        <line x1="0" y1="-3" x2="0" y2="3" stroke={BRONZE} strokeWidth="1" />
-        <line x1="72" y1="-3" x2="72" y2="3" stroke={BRONZE} strokeWidth="1" />
-        <text x="36" y="-5" textAnchor="middle"
-          fontFamily="Cormorant Garamond,serif" fontSize="7.5" fill={BRONZE}>500 m</text>
-      </g>
-
-      {/* Decorative italic label */}
-      <text x="300" y="350" textAnchor="middle"
-        fontFamily="Great Vibes,cursive" fontSize="15"
-        fill={GOLD} opacity="0.5">Bogotá · Colombia</text>
-    </svg>
   )
 }
 
@@ -1250,7 +2633,7 @@ function RSVPPage() {
           textTransform: 'uppercase', color: BRONZE,
           margin: '20px 0 22px',
         }}>
-          — Una Nota de Lady Whistledown —
+          — Noticias de la Sociedad —
         </p>
 
         {/* The note */}
@@ -1266,7 +2649,7 @@ function RSVPPage() {
             fontSize: 'clamp(16px,2.2vw,20px)',
             color: INK, lineHeight: 1.95, margin: '0 0 16px',
           }}>
-            &ldquo;Estimado lector, no hay mayor alegría en la Sociedad de Ton
+            &ldquo;Estimado lector, no hay mayor alegría en la Sociedad
             que compartir los momentos más preciados de la vida. Luisa Fernanda
             ha llegado al umbral de la gracia y la elegancia, y su familia
             lo celebra con el corazón abierto y la esperanza de su grata presencia.&rdquo;
@@ -1276,7 +2659,7 @@ function RSVPPage() {
             fontSize: 'clamp(22px,3.5vw,28px)',
             color: GOLD, margin: 0,
           }}>
-            — Lady Whistledown
+            — La Sociedad
           </p>
         </div>
 
@@ -1288,7 +2671,7 @@ function RSVPPage() {
           color: INK, letterSpacing: '0.3px',
           margin: '0 0 6px', lineHeight: 1.6,
         }}>
-          Lady Whistledown agradecerá su pronta respuesta.
+          La Sociedad agradecerá su pronta respuesta.
         </p>
         <p style={{
           fontFamily: "'EB Garamond', serif",
@@ -1336,7 +2719,7 @@ function RSVPPage() {
           textTransform: 'uppercase',
           color: 'rgba(124,90,39,0.4)', marginTop: 22,
         }}>
-          © MMXXV · Luisa Fernanda · XV Años · Murillo Chaverra
+          © MMXXVI · Luisa Fernanda · XV Años · Murillo Chaverra
         </p>
       </div>
     </div>
@@ -1344,31 +2727,294 @@ function RSVPPage() {
 }
 
 // ─── Root ──────────────────────────────────────────────────────────────────
+const BUTTERFLIES = [
+  { id: 1, path: 1, size: 36, dur: 48, delay: 4,  flap: 0.28, opacity: 0.65 },
+  { id: 2, path: 2, size: 28, dur: 56, delay: 18, flap: 0.24, opacity: 0.5 },
+  { id: 3, path: 5, size: 32, dur: 52, delay: 32, flap: 0.26, opacity: 0.58 },
+  { id: 4, path: 4, size: 26, dur: 60, delay: 8,  flap: 0.22, opacity: 0.45 },
+]
+
+function FlyingButterfly({
+  size,
+  dur,
+  delay,
+  flap,
+  opacity,
+  path,
+}: {
+  size: number
+  dur: number
+  delay: number
+  flap: number
+  opacity: number
+  path: number
+}) {
+  return (
+    <div
+      className={`butterfly-flight butterfly-path-${path}`}
+      style={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        width: size,
+        height: size,
+        animationDuration: `${dur}s`,
+        animationDelay: `${delay}s`,
+        willChange: 'transform, opacity',
+      }}
+    >
+      <div
+        className="butterfly-bob"
+        style={{
+          width: '100%',
+          height: '100%',
+          animationDuration: `${2.4 + path * 0.3}s`,
+          animationDelay: `${delay * 0.2}s`,
+        }}
+      >
+        <div
+          className="butterfly-flap"
+          style={{
+            width: '100%',
+            height: '100%',
+            animationDuration: `${flap}s`,
+            opacity,
+          }}
+        >
+          <span
+            aria-hidden
+            style={{
+              display: 'block',
+              width: '100%',
+              height: '100%',
+              background: `linear-gradient(145deg, #f0d060 0%, ${GOLD} 40%, ${BRONZE} 100%)`,
+              WebkitMaskImage: 'url(/butterfly-side-view-with-detailed-wings-svgrepo-com.svg)',
+              maskImage: 'url(/butterfly-side-view-with-detailed-wings-svgrepo-com.svg)',
+              WebkitMaskSize: 'contain',
+              maskSize: 'contain',
+              WebkitMaskRepeat: 'no-repeat',
+              maskRepeat: 'no-repeat',
+              WebkitMaskPosition: 'center',
+              maskPosition: 'center',
+              filter: 'drop-shadow(0 0 6px rgba(179,138,46,0.55))',
+            }}
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function FlyingButterflies() {
+  return (
+    <div
+      aria-hidden
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 40,
+        pointerEvents: 'none',
+        overflow: 'hidden',
+      }}
+    >
+      {BUTTERFLIES.map((b) => (
+        <FlyingButterfly key={b.id} {...b} />
+      ))}
+    </div>
+  )
+}
+
+// ─── Ambient music ─────────────────────────────────────────────────────────
+function AmbientMusic({
+  audioRef,
+  muted,
+  onToggleMute,
+}: {
+  audioRef: RefObject<HTMLAudioElement | null>
+  muted: boolean
+  onToggleMute: () => void
+}) {
+  return (
+    <>
+      <audio
+        ref={audioRef}
+        src="/AUDIO.mp3"
+        loop
+        preload="auto"
+        playsInline
+        autoPlay
+      />
+      <button
+        type="button"
+        aria-label={muted ? 'Activar música' : 'Silenciar música'}
+        onClick={onToggleMute}
+        style={{
+          position: 'fixed',
+          bottom: 18,
+          right: 18,
+          zIndex: 150,
+          width: 44,
+          height: 44,
+          borderRadius: '50%',
+          border: `1px solid ${GOLD}`,
+          background: 'rgba(10, 8, 6, 0.82)',
+          color: GOLD,
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          boxShadow: '0 4px 18px rgba(0,0,0,0.45)',
+          backdropFilter: 'blur(4px)',
+        }}
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+          {muted ? (
+            <>
+              <path d="M11 5L6 9H3v6h3l5 4V5z" />
+              <line x1="23" y1="9" x2="17" y2="15" />
+              <line x1="17" y1="9" x2="23" y2="15" />
+            </>
+          ) : (
+            <>
+              <path d="M11 5L6 9H3v6h3l5 4V5z" />
+              <path d="M15.5 8.5a5 5 0 010 7" />
+              <path d="M18.5 5.5a9 9 0 010 13" />
+            </>
+          )}
+        </svg>
+      </button>
+    </>
+  )
+}
+
+function startSlowAutoScroll() {
+  let cancelled = false
+  let interrupted = false
+  let raf = 0
+
+  const stop = () => {
+    interrupted = true
+  }
+
+  window.addEventListener('wheel', stop, { passive: true })
+  window.addEventListener('touchstart', stop, { passive: true })
+  window.addEventListener('keydown', stop)
+
+  const tick = () => {
+    if (cancelled || interrupted) return
+    const max = document.documentElement.scrollHeight - window.innerHeight
+    if (window.scrollY >= max - 1) return
+    window.scrollBy(0, 0.55)
+    raf = requestAnimationFrame(tick)
+  }
+
+  const startId = window.setTimeout(() => {
+    raf = requestAnimationFrame(tick)
+  }, 900)
+
+  return () => {
+    cancelled = true
+    clearTimeout(startId)
+    cancelAnimationFrame(raf)
+    window.removeEventListener('wheel', stop)
+    window.removeEventListener('touchstart', stop)
+    window.removeEventListener('keydown', stop)
+  }
+}
+
 export default function App() {
   const [showStory, setShowStory] = useState(false)
+  const [muted, setMuted] = useState(false)
+  const audioRef = useRef<HTMLAudioElement>(null)
 
   useEffect(() => {
     document.body.style.overflow = showStory ? '' : 'hidden'
     return () => { document.body.style.overflow = '' }
   }, [showStory])
 
+  // Music on page open (browsers may require a first tap; we retry on any interaction)
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!audio) return
+    audio.volume = 0.42
+
+    const tryPlay = () => {
+      void audio.play().catch(() => undefined)
+    }
+
+    tryPlay()
+    audio.addEventListener('canplay', tryPlay)
+    audio.addEventListener('loadeddata', tryPlay)
+
+    const onInteract = () => {
+      tryPlay()
+      window.removeEventListener('pointerdown', onInteract)
+      window.removeEventListener('touchstart', onInteract)
+      window.removeEventListener('keydown', onInteract)
+    }
+    window.addEventListener('pointerdown', onInteract)
+    window.addEventListener('touchstart', onInteract, { passive: true })
+    window.addEventListener('keydown', onInteract)
+
+    return () => {
+      audio.removeEventListener('canplay', tryPlay)
+      audio.removeEventListener('loadeddata', tryPlay)
+      window.removeEventListener('pointerdown', onInteract)
+      window.removeEventListener('touchstart', onInteract)
+      window.removeEventListener('keydown', onInteract)
+    }
+  }, [])
+
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!audio) return
+    audio.muted = muted
+    if (!muted && audio.paused) void audio.play().catch(() => undefined)
+  }, [muted])
+
+  // Slow auto-scroll after the seal opens the invitation
+  useEffect(() => {
+    if (!showStory) return
+    return startSlowAutoScroll()
+  }, [showStory])
+
+  const toggleMute = () => {
+    const audio = audioRef.current
+    setMuted((prev) => {
+      const next = !prev
+      if (audio) {
+        audio.muted = next
+        if (!next && audio.paused) void audio.play().catch(() => undefined)
+      }
+      return next
+    })
+  }
+
   return (
     <div style={{ fontFamily: "'EB Garamond', serif", background: '#0a0806' }}>
+      <AmbientMusic
+        audioRef={audioRef}
+        muted={muted}
+        onToggleMute={toggleMute}
+      />
+
       {!showStory && (
         <Scene1 onComplete={() => setShowStory(true)} />
       )}
 
       {showStory && (
-        <div style={{ animation: 'fade-up 0.9s ease forwards' }}>
-          <InvitationPage />
-          {ALBUM.map((photo, i) => (
-            <AlbumPhoto key={photo.id} photo={photo} index={i} />
-          ))}
-          <DetailsPage />
-          <CountdownPage />
-          <MapPage />
-          <RSVPPage />
-        </div>
+        <>
+          <FlyingButterflies />
+          <div style={{ animation: 'fade-up 0.9s ease forwards' }}>
+            <InvitationPage />
+            <HistoriaSection />
+            <DetailsPage />
+            <DressCodePage />
+            <CountdownPage />
+            <MapPage />
+            <RSVPPage />
+          </div>
+        </>
       )}
     </div>
   )
