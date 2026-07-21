@@ -2952,6 +2952,116 @@ function startSlowAutoScroll() {
   }
 }
 
+/** Shows when the guest is still at the top (auto-scroll failed or stopped). */
+function ScrollDownHint({ active }: { active: boolean }) {
+  const [visible, setVisible] = useState(false)
+
+  useEffect(() => {
+    if (!active) {
+      setVisible(false)
+      return
+    }
+
+    let delayId = 0
+    let ready = false
+
+    const update = () => {
+      if (!ready) return
+      setVisible(window.scrollY < 90)
+    }
+
+    // Give auto-scroll a moment; only then hint if still at the top.
+    delayId = window.setTimeout(() => {
+      ready = true
+      update()
+    }, 2800)
+
+    window.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+
+    return () => {
+      clearTimeout(delayId)
+      window.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+    }
+  }, [active])
+
+  if (!visible) return null
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      style={{
+        position: 'fixed',
+        left: '50%',
+        bottom: 'max(28px, env(safe-area-inset-bottom, 0px) + 20px)',
+        transform: 'translateX(-50%)',
+        zIndex: 140,
+        pointerEvents: 'none',
+        animation: 'lightbox-in 0.45s ease forwards',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 10,
+          padding: '14px 22px 16px',
+          minWidth: 220,
+          maxWidth: 'min(300px, 88vw)',
+          background: `linear-gradient(165deg, rgba(239,227,200,0.97) 0%, rgba(232,214,180,0.95) 100%)`,
+          border: `1px solid ${GOLD}`,
+          boxShadow: `
+            0 0 0 1px rgba(124,90,39,0.35),
+            0 12px 32px rgba(0,0,0,0.45),
+            inset 0 1px 0 rgba(255,255,255,0.35)
+          `,
+        }}
+      >
+        <p
+          style={{
+            margin: 0,
+            fontFamily: "'EB Garamond', serif",
+            fontSize: 11,
+            letterSpacing: '0.32em',
+            textTransform: 'uppercase',
+            color: BRONZE,
+            textAlign: 'center',
+          }}
+        >
+          Continúe la historia
+        </p>
+        <p
+          style={{
+            margin: 0,
+            fontFamily: "'Cormorant Garamond', serif",
+            fontSize: 'clamp(16px, 4vw, 18px)',
+            color: INK,
+            textAlign: 'center',
+            lineHeight: 1.35,
+          }}
+        >
+          Deslice hacia abajo
+        </p>
+        <div
+          style={{
+            width: 28,
+            height: 28,
+            animation: 'scroll-cue 2s ease-in-out infinite',
+          }}
+        >
+          <svg viewBox="0 0 26 26" fill="none" stroke={GOLD} strokeWidth="1.5" width="28" height="28">
+            <line x1="13" y1="4" x2="13" y2="20" />
+            <polyline points="7,14 13,21 19,14" />
+          </svg>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function App() {
   const [showStory, setShowStory] = useState(false)
   const [musicUnlocked, setMusicUnlocked] = useState(false)
@@ -3033,6 +3143,7 @@ export default function App() {
       {showStory && (
         <>
           <FlyingButterflies />
+          <ScrollDownHint active={showStory} />
           <div style={{ animation: 'fade-up 0.9s ease forwards' }}>
             <InvitationPage />
             <HistoriaSection />
